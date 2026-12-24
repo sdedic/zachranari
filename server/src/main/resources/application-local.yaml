@@ -1,0 +1,18 @@
+spring:
+  config:
+    import: optional:file:./dev-local.yaml
+  application:
+    name: firefighters
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost/firefighters}
+    username: ${DATABASE_USER:firefighter}
+    password: ${DATABASE_PASSWORD:firefighter}
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+
+  mail:
+    host: smtp.klfree.net
+
+firefighters:
+  registration:
+    from: ${REGISTRATION_EMAIL_FROM:garat@volny.cz}

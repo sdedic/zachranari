@@ -1,0 +1,41 @@
+services:
+  server:
+    build: ./server
+    init: true
+    volumes:
+      - firefighters-data:/app/data
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
+      SMTP_HOST: "${SMTP_HOST:-localhost}"
+      SMTP_PORT: "${SMTP_PORT:-25}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_AUTH: "${SMTP_AUTH:-false}"
+      SMTP_STARTTLS: "${SMTP_STARTTLS:-false}"
+      REGISTRATION_EMAIL_FROM: "${REGISTRATION_EMAIL_FROM:-no-reply@firefighters.local}"
+      REGISTRATION_RESEND_DELAY: "${REGISTRATION_RESEND_DELAY:-60s}"
+      REGISTRATION_TOKEN_LIFETIME: "${REGISTRATION_TOKEN_LIFETIME:-15m}"
+      REGISTRATION_MAX_ATTEMPTS: "${REGISTRATION_MAX_ATTEMPTS:-5}"
+      REGISTRATION_DELIVERY_ENABLED: "${REGISTRATION_DELIVERY_ENABLED:-true}"
+      REGISTRATION_DELIVERY_POLL_INTERVAL: "${REGISTRATION_DELIVERY_POLL_INTERVAL:-1s}"
+      REGISTRATION_DELIVERY_RETRY_DELAY: "${REGISTRATION_DELIVERY_RETRY_DELAY:-30s}"
+      REGISTRATION_DELIVERY_LEASE_DURATION: "${REGISTRATION_DELIVERY_LEASE_DURATION:-2m}"
+      SECURE_COOKIES: "${SECURE_COOKIES:-false}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+  client:
+    build: ./client
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  firefighters-data:

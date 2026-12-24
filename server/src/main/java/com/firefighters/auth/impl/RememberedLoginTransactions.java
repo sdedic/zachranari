@@ -1,0 +1,46 @@
+package com.firefighters.auth.impl;
+
+import com.firefighters.auth.spring.AccountPrincipal;
+
+import com.firefighters.dao.auth.AccountRepository;
+import com.firefighters.dao.auth.PersistentLoginRepository;
+import java.time.Instant;
+import java.util.function.Supplier;
+import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class RememberedLoginTransactions {
+    private final AccountRepository accounts;
+    private final PersistentLoginRepository logins;
+
+    public RememberedLoginTransactions(AccountRepository accounts, PersistentLoginRepository logins) {
+        this.accounts = accounts;
+        this.logins = logins;
+    }
+
+    // Serialize cookie issuance with password reset, including the credential-generation check.
+    @Transactional
+    public boolean issue(Authentication authentication, Runnable issueCookie) {
+        if (!(authentication.getPrincipal() instanceof AccountPrincipal principal)) return false;
+        var account = accounts.findForUpdateByUsername(principal.getUsername()).orElse(null);
+        if (account == null || !account.emailVerified() || account.isLockedOut(Instant.now())
+                || account.credentialsVersion() != principal.credentialsVersion()) return false;
+        issueCookie.run();
+        return true;
+    }
+
+    // The full token check/rotation/principal load must precede or follow a reset atomically.
+    // Preserve Spring's token revocation if it detects cookie theft and throws.
+    @Transactional(noRollbackFor = AuthenticationException.class)
+    public UserDetails restore(String series, Supplier<UserDetails> restoreCookie) {
+        var login = logins.findById(series).orElseThrow(() -> new RememberMeAuthenticationException("Invalid remembered login"));
+        var account = accounts.findForUpdateByUsername(login.username()).orElse(null);
+        if (account == null || account.isLockedOut(Instant.now())) throw new RememberMeAuthenticationException("Invalid remembered login");
+        return restoreCookie.get();
+    }
+}

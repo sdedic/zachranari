@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:firefighters-tests;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  flyway:
+    enabled: true
+management:
+  health:
+    mail:
+      enabled: false
+firefighters:
+  registration:
+    delivery:
+      enabled: false

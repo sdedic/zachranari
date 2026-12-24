@@ -1,0 +1,5 @@
+/target/
+/.idea/
+*.iml
+/data/
+/dev-local.yaml

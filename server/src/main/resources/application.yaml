@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: firefighters
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:file:./data/firefighters}
+    username: ${DATABASE_USER:sa}
+    password: ${DATABASE_PASSWORD:}
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:25}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${SMTP_STARTTLS:false}
+      "[mail.smtp.starttls.required]": ${SMTP_STARTTLS:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+firefighters:
+  auth:
+    token-cleanup-interval: ${TOKEN_CLEANUP_INTERVAL:1h}
+    password-max-attempts: ${PASSWORD_MAX_ATTEMPTS:5}
+    password-lockout-duration: ${PASSWORD_LOCKOUT_DURATION:15m}
+    remember-me-seconds: ${LOGIN_LIFETIME_SECONDS:2592000}
+    secure-cookies: ${SECURE_COOKIES:false}
+  password-recovery:
+    resend-delay: ${PASSWORD_RECOVERY_RESEND_DELAY:60s}
+    token-lifetime: ${PASSWORD_RECOVERY_TOKEN_LIFETIME:15m}
+    max-attempts: ${PASSWORD_RECOVERY_MAX_ATTEMPTS:5}
+  registration:
+    from: ${REGISTRATION_EMAIL_FROM:no-reply@firefighters.local}
+    resend-delay: ${REGISTRATION_RESEND_DELAY:60s}
+    token-lifetime: ${REGISTRATION_TOKEN_LIFETIME:15m}
+    max-attempts: ${REGISTRATION_MAX_ATTEMPTS:5}
+    delivery:
+      enabled: ${REGISTRATION_DELIVERY_ENABLED:true}
+      poll-interval: ${REGISTRATION_DELIVERY_POLL_INTERVAL:1s}
+      retry-delay: ${REGISTRATION_DELIVERY_RETRY_DELAY:30s}
+      lease-duration: ${REGISTRATION_DELIVERY_LEASE_DURATION:2m}
+springdoc:
+  paths-to-match: /api/**, /auth/**, /users/**, /public/**
+  swagger-ui:
+    disable-swagger-default-url: true
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SECURE_COOKIES:false}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

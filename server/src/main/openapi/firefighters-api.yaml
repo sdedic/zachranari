@@ -1,0 +1,461 @@
+openapi: 3.1.0
+info:
+  title: Firefighters API
+  description: "REST API for the Firefighters browser game: accounts, login state\
+    \ and public game previews. GET /auth/me initializes the XSRF-TOKEN cookie. Copy\
+    \ its current value into the X-XSRF-TOKEN header for mutations."
+  version: 0.1.0
+servers:
+- url: /
+  description: Current server
+tags:
+- name: Application
+  description: Application identity and availability
+paths:
+  /users/{userid}:
+    get:
+      tags:
+      - profile-controller
+      summary: Get the signed-in user's profile and pending email change
+      operationId: profile
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    post:
+      tags:
+      - profile-controller
+      summary: "Update title, request an email change, or change password"
+      description: Password changes require the current password and matching new
+        passwords. Older sessions and remembered logins are revoked; this browser
+        stays signed in. Email changes remain pending until confirmed.
+      operationId: update
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+  /users/{userid}/password-recovery:
+    post:
+      tags:
+      - password-recovery-controller
+      summary: Request a password recovery email
+      description: "Always returns 202, including unknown accounts and resend cooldowns.\
+        \ Sends only to a verified current email. Available during password lockout.\
+        \ Requires the CSRF cookie/header pair."
+      operationId: request
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "202":
+          description: Accepted
+  /users/{userid}/password-recovery/reset:
+    post:
+      tags:
+      - password-recovery-controller
+      summary: Reset a password using a recovery code
+      description: "Accepts any unexpired password recovery code for this account\
+        \ and current verified email. Clears password lockout, invalidates all recovery\
+        \ codes, remembered logins and existing sessions. Log in with the new password\
+        \ afterward. Requires the CSRF cookie/header pair."
+      operationId: reset
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /users/{userid}/confirmations:
+    get:
+      tags:
+      - confirmation-controller
+      summary: "List unexpired confirmations for the user's pending email, newest\
+        \ first"
+      description: Returns metadata only. Fine-grained owner/admin authorization is
+        deferred; a session is currently required.
+      operationId: list
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegistrationStatus"
+    post:
+      tags:
+      - confirmation-controller
+      summary: Issue an additional email confirmation and queue delivery
+      description: Earlier unexpired codes remain valid. Cooldown violations return
+        429 with Retry-After.
+      operationId: create
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RegistrationStatus"
+  /auth/signup:
+    post:
+      tags:
+      - signup-controller
+      summary: Create a user and queue the initial email confirmation
+      description: Returns the user resource location. Log in to establish a restricted
+        session before verification.
+      operationId: signup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Registration"
+        required: true
+      responses:
+        "201":
+          description: Created
+  /auth/me/verify:
+    post:
+      tags:
+      - auth-controller
+      summary: Verify the current user's initial email or pending email change
+      description: Accepts any eligible code for the current pending address. Initial
+        verification establishes full authentication. Returns 303 to the profile page.
+      operationId: verify
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirmation"
+        required: true
+      responses:
+        "303":
+          description: See Other
+  /users/{userid}/email-change:
+    get:
+      tags:
+      - profile-controller
+      summary: Get the pending email change; returns 404 when none exists
+      operationId: emailChange
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EmailChange"
+    delete:
+      tags:
+      - profile-controller
+      summary: "Cancel a pending email change, including its codes and queued emails"
+      description: Returns 204 even when no email change is pending.
+      operationId: cancel
+      parameters:
+      - name: userid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /public/info:
+    get:
+      tags:
+      - Application
+      summary: Get application information
+      description: Identifies the backend and confirms that it can serve API requests.
+      operationId: info
+      responses:
+        "200":
+          description: Application information returned successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApplicationInfo"
+  /public/games/preview:
+    get:
+      tags:
+      - game-preview-controller
+      summary: List public game teasers without requiring a login
+      operationId: preview
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GamePreview"
+  /auth/me:
+    get:
+      tags:
+      - auth-controller
+      summary: Check login or pending email confirmation
+      description: "Initializes the XSRF-TOKEN cookie. Returns only session state,\
+        \ username and user ID. Pending accounts obtain confirmation details from\
+        \ /users/{userid}/confirmations."
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LoginState"
+  /auth/login:
+    post:
+      summary: Log in or resume email confirmation
+      description: "Copy the XSRF-TOKEN cookie into the X-XSRF-TOKEN header. Follow\
+        \ with GET /auth/me: confirmed accounts receive a persistent login; unconfirmed\
+        \ accounts receive only a restricted session with REGISTRATION_PENDING state.\
+        \ Fetch confirmation details separately from /users/{userid}/confirmations.\
+        \ Incorrect passwords count toward a configurable temporary lockout; all rejected\
+        \ logins return 401 with JSON message, remainingAttempts and lockoutUntil.\
+        \ Remaining attempts are counted after this failure, zero during lockout and\
+        \ null for unknown accounts. Exposing account-specific counters can disclose\
+        \ account existence. Password recovery remains available."
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+                  format: password
+              required:
+              - password
+              - username
+        required: true
+      responses:
+        "204":
+          description: Password accepted; check /auth/me for full login or pending
+            confirmation
+        "401":
+          description: Invalid credentials or temporary password lockout
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  remainingAttempts:
+                    type:
+                    - integer
+                    - "null"
+                    format: int32
+                    description: Remaining incorrect password attempts after this
+                      failure; null for an unknown account. Zero while locked.
+                    minimum: 0
+                  lockoutUntil:
+                    type:
+                    - string
+                    - "null"
+                    format: date-time
+                    description: "UTC time when the current lockout ends, or null\
+                      \ when no lockout applies."
+                required:
+                - lockoutUntil
+                - message
+                - remainingAttempts
+        "403":
+          description: Invalid CSRF token
+  /auth/logout:
+    post:
+      summary: Log out and revoke remembered logins
+      description: Copy the XSRF-TOKEN cookie into the X-XSRF-TOKEN header. Clears
+        authentication and issues a fresh CSRF cookie for the next login.
+      responses:
+        "204":
+          description: Logged out
+        "403":
+          description: Invalid CSRF token
+components:
+  schemas:
+    ProfileUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        email:
+          type: string
+        currentPassword:
+          type: string
+        password:
+          type: string
+        passwordConfirmation:
+          type: string
+    Links:
+      type: object
+      properties:
+        self:
+          type: string
+        emailChange:
+          type: string
+        confirmations:
+          type: string
+    RegistrationStatus:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        resendAvailableAt:
+          type: string
+          format: date-time
+        resendAfterSeconds:
+          type: integer
+          format: int64
+    UserProfile:
+      type: object
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        title:
+          type: string
+        email:
+          type: string
+        proposedEmail:
+          type: string
+        emailVerified:
+          type: boolean
+        emailConfirmation:
+          $ref: "#/components/schemas/RegistrationStatus"
+        links:
+          $ref: "#/components/schemas/Links"
+    ResetRequest:
+      type: object
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+    Registration:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    Confirmation:
+      type: object
+      properties:
+        token:
+          type: string
+    EmailChange:
+      type: object
+      properties:
+        email:
+          type: string
+        confirmation:
+          $ref: "#/components/schemas/RegistrationStatus"
+    ApplicationInfo:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Application name
+          example: Firefighters
+        status:
+          type: string
+          description: API availability
+          enum:
+          - ready
+          example: ready
+        version:
+          type: string
+          description: Application version
+          example: 1.0.1
+          pattern: "[0-9.]+"
+    GamePreview:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+    LoginState:
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+          - ANONYMOUS
+          - REGISTRATION_PENDING
+          - AUTHENTICATED
+        username:
+          type: string
+        userId:
+          type: string
