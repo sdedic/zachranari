@@ -1,4 +1,4 @@
-package com.firefighters.auth.impl;
+package com.firefighters.auth.rest;
 
 import com.firefighters.auth.ApiError;
 import com.firefighters.auth.AccountException;

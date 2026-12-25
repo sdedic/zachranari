@@ -18,7 +18,7 @@ Use `clean test` after package moves to remove stale classes. HTTP integration t
 
 - Follow [architecture](docs/ARCHITECTURE.md) and [layout](docs/REPOSITORY.md); see the [README](../README.md) for setup details.
 - Follow [coding style](docs/CODING.md) for coding style and requirements.
-- Group code by feature and mirror production packages in tests. Existing top-level DAOs and overlapping `impl`/`rest` controller guidance are transitional inconsistencies; avoid unrelated package migrations.
+- Group code by feature and mirror production packages in tests. Put controllers and HTTP exception advice in `feature.rest`, and service implementations in `feature.impl`. Avoid unrelated package migrations.
 - Require authentication for protected APIs and game resources. Preserve explicit public routes, restricted pending-confirmation sessions, cookies, CSRF, owner checks, and credential invalidation.
 - Follow documented resource paths and annotate nested OpenAPI enums with `@Schema`.
 

@@ -29,9 +29,9 @@ Nested Enumerations must be `@Schema` annotated to appear as OpenAPI enumerated 
 
 For each feature:
 - base package: public API, structures
-- "impl": implementation details, service implementations, controllers
+- "impl": implementation details, service implementations
   - per-task subpackages
-- "rest": controllers
+- "rest": controllers, HTTP exception advice and status helpers
 - "spring": implementation of Spring services/callbacks
 - "dao": DAOs for the feature
 

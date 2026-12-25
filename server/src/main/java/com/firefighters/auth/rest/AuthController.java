@@ -1,4 +1,4 @@
-package com.firefighters.auth.impl;
+package com.firefighters.auth.rest;
 
 import com.firefighters.auth.Confirmation;
 import com.firefighters.auth.LoginState;
