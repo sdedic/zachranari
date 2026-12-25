@@ -48,17 +48,39 @@ Everything below is future work. Recording this plan must not change code, confi
 
 **Proposed change:** inventory public contracts and add purpose/consumer links, meaningful component descriptions, return semantics, and application-level exceptions. Document overridden framework callbacks where their application behavior needs explanation; do not restate generic infrastructure exceptions or generate boilerplate for trivial accessors.
 
-### C04 - OpenAPI does not describe most error responses
+### C04 - OpenAPI omits known error contracts
 
-**Guideline:** controller contracts must document exceptions/status codes; OpenAPI must describe success and error responses.
+**Guideline:** document successful responses and known, actionable errors. Do not enumerate every theoretically possible HTTP status or repeat common response definitions in every controller.
 
-**Evidence:** the checked-in [OpenAPI snapshot](../../../src/main/openapi/firefighters-api.yaml) contains fifteen operations, thirteen with no documented 4xx/5xx response. For example, profile updates can return validation, credential, authorization, conflict, and cooldown errors while their operation lists only `200`. Login/logout are the exceptions with explicit error responses in `OpenApiConfiguration`.
+**Evidence:** the checked-in [OpenAPI snapshot](../../../src/main/openapi/firefighters-api.yaml) contains fifteen operations, thirteen with no documented 4xx/5xx response. That count alone does not establish a defect: an operation need not invent domain failures. The concrete gap is that profile updates, for example, list only `200` despite known validation, credential, authorization, conflict, and cooldown responses. Login/logout have explicit error responses in [OpenApiConfiguration](../../../src/main/java/com/firefighters/core/spring/OpenApiConfiguration.java).
 
 **Impact:** generated client types and Swagger omit responses already handled by callers or tested over HTTP.
 
-**Proposed change:** build an operation/status/body/header matrix from controllers, advice, security filters, and tests. Declare applicable responses at their generating source, including `Retry-After` where returned. Cover validation/current-password failures, anonymous access, CSRF/authorization rejection, missing resources, conflicts, and cooldowns only on operations that actually produce them. Preserve generic `202` recovery-request behavior; do not document unknown accounts or cooldowns as failures there. Public metadata/preview endpoints need no invented domain failures merely to populate the matrix.
+**Findings from OpenAPI guidance:** reusable responses belong in `components.responses`, but those definitions do not automatically apply to operations. Applicable operations must reference them with `$ref`; shared annotations can also reuse declarations without requiring component references. OpenAPI supports response ranges such as `5XX` and a `default` response covering every otherwise-unlisted status. Explicit status definitions take precedence over a range. A fallback is not a substitute for documenting predictable outcomes that clients need to handle.
+
+**Findings from Spring Boot and springdoc:** Spring Boot's `ProblemDetail` support, `ResponseEntityExceptionHandler`, and `spring.mvc.problemdetails.enabled` configure runtime error handling, not operation-specific OpenAPI documentation. Changing error bodies is outside C04. Springdoc supports response annotations on controller methods and classes, including composed annotations; use these to declare shared errors without traversing and rewriting the generated specification. It also derives generic responses from `@ControllerAdvice` exception handlers: `springdoc.override-with-generic-response` defaults to `true`, and `@Hidden` can exclude handlers from that documentation.
+
+**Proposed change:** build an operation/status/body/header matrix from current controllers, exception advice, security filters, and tests, then separate response reuse from applicability:
+
+| Response category | Definition and application |
+| --- | --- |
+| Authentication required (`401`) | Apply shared response annotations only to protected operations. Preserve login's explicit `401` with its distinct `PasswordFailure` contract. |
+| Authorization or CSRF rejection (`403`) | Reuse definitions, attaching them where role/owner checks or CSRF protection apply. Anonymous-accessible mutation endpoints can still require CSRF. |
+| Malformed request (`400`) | Reuse the actual malformed-input contract where relevant to request bodies/parameters; do not assume it matches application validation or password-check failures. |
+| Operation-specific failures | Declare relevant validation, missing-resource (`404`), conflict (`409`), and cooldown (`429`) semantics on the operation. Reuse shared components where their bodies/headers match, including `Retry-After` when returned. |
+| Unexpected server failures | Declare a shared `5XX` fallback through a common response annotation. Do not promise `ApiError`, JSON, or another uniform body where runtime handling does not guarantee one. |
+
+Prefer class-level, method-level, and reusable composed `@ApiResponses` annotations for common responses, with operation-specific `@ApiResponse` declarations for business failures. Use class-level declarations only when they apply to every operation in the controller. Preserve specific descriptions, response schemas, and headers when shared and local declarations overlap. The resulting OpenAPI must contain the applicable responses on each operation so generated clients can see them; global prose alone is insufficient. Retain programmatic documentation for filter-handled login/logout, which have no controller method to annotate; do not introduce a general response-rewriting `OpenApiCustomizer`.
+
+Annotate HTTP exception handlers with their actual response contracts and use automatic advice-derived documentation where its applicability is accurate. The existing `AccountException` handler dynamically chooses `400`, `404`, `409`, or `429`; springdoc cannot infer its branches or which outcomes each operation can produce. Do not propagate all four statuses indiscriminately: exclude such handlers from generic documentation with `@Hidden` and declare applicable outcomes on operations. Authentication and CSRF failures occur in security filters outside MVC advice and require applicable shared response annotations. Security-filter failures, account-service `ApiError` responses, and `PasswordFailure` responses are not interchangeable schemas.
+
+Preserve recovery requests' generic `202`: unknown accounts and cooldowns are not error responses for that operation. Public metadata/preview operations need no invented domain failures. Use `5XX` for the shared server-error fallback rather than `default`; unlike `5XX`, `default` would also cover unlisted client-error, redirect, or success statuses. Keep known operation-specific outcomes explicit instead of hiding them behind either fallback.
 
 Refresh the schema snapshot and generated client declarations from a successful build after the response documentation is corrected. Do not patch generated declarations manually.
+
+**Future acceptance checks:** verify that public operations do not acquire an inappropriate `401`, protected operations have their applicable common responses, and explicit local contracts survive annotation merging and advice processing. All response/schema references must resolve. Check login's `PasswordFailure`, profile-specific error alternatives, cooldown headers, and recovery's generic `202` against the runtime tests. Verify the shared `5XX` fallback makes no unsupported body guarantee and does not inherit the operation's success schema. Regenerate and check the client types; this documentation proposal does not authorize changing runtime error handling.
+
+**Sources:** [OpenAPI 3.1 Responses Object](https://spec.openapis.org/oas/v3.1.html#responses-object), [Swagger response reuse guidance](https://swagger.io/docs/specification/v3_0/describing-responses/), [springdoc generic-response configuration](https://springdoc.org/properties.html), [springdoc FAQ (including hiding advice handlers)](https://springdoc.org/faq.html#how-can-i-hide-an-operation-or-a-controller-from-documentation), and [Spring MVC error responses and Spring Boot Problem Details configuration](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html). Composed-annotation support was also checked in the installed springdoc 3.2.0 `GenericResponseService` source.
 
 ### C05 - Required service-level coverage has gaps
 

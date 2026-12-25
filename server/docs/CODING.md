@@ -8,7 +8,7 @@ Minimize dependencies between features. Use only public feature APIs from the ba
 All public API and data structures must be documented (javadoc); be concise: The overview mentions purpose, links to service or endpoint that uses the type. Methods must specify error conditions and document exceptions thrown, execpt of generic DB, security, ... exceptions thrown by infrastructure. 
 First javadoc sentence must contain concise functional summary.
 
-Controller methods must document thrown exceptions or http status codes used. OpenApi YAML must document both success and error codes.
+Controller methods must document thrown exceptions or HTTP status codes used. Annotate controller operations and HTTP exception handlers with OpenAPI response annotations for successful responses and known, actionable errors, including applicable bodies and headers. Prefer shared class-level or composed `@ApiResponses` annotations, or accurate advice-derived responses, for common errors; declare operation-specific outcomes explicitly. Apply shared responses only where relevant. These annotations complement Javadocs; generated OpenAPI must reflect actual runtime behavior.
 
 # Testing
 Tests must be written for
