@@ -34,6 +34,10 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Transactional implementation of {@link AccountManagement}; coordinates accounts, tokens, profiles, and email jobs.
+ * Account write locks serialize token issuance, verification, and credential changes.
+ */
 @Service
 class DefaultAccountManagement implements AccountManagement {
     private static final Logger LOG = LoggerFactory.getLogger(DefaultAccountManagement.class);

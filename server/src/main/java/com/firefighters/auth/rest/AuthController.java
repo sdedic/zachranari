@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Session-status and authenticated email-verification endpoints backed by {@link AccountManagement}.
+ * Login/logout themselves are handled by the security filter chain.
+ */
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
@@ -29,6 +33,18 @@ public class AuthController {
         this.sessions = sessions;
     }
 
+    /**
+     * Verifies the current account and returns HTTP 303 with Location /web/profile.
+     * Initial verification establishes a new full session; confirmed-account email changes retain the existing session.
+     * Security rejects anonymous requests with 401 and missing/invalid CSRF with 403.
+     * @param confirmation supplied email code
+     * @param authentication current account identity
+     * @param request request whose session may be refreshed
+     * @param response receives refreshed session/CSRF/remembered cookies after initial verification
+     * @return redirect response after successful verification
+     * @throws com.firefighters.auth.AccountException mapped to 400 for an unusable code,
+     *     404 for a missing account, or 409 for conflicting account/address state
+     */
     @PostMapping("/me/verify")
     @ResponseStatus(HttpStatus.SEE_OTHER)
     @Operation(summary = "Verify the current user's initial email or pending email change",
@@ -43,6 +59,12 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.SEE_OTHER).location(URI.create("/web/profile")).build();
     }
 
+    /**
+     * Returns HTTP 200 for anonymous, pending, and confirmed identities.
+     * When CSRF is enabled, the surrounding security chain also makes its readable token cookie available.
+     * @param authentication current identity, or null for anonymous callers
+     * @return session state and applicable account identifiers
+     */
     @GetMapping("/me")
     @Operation(summary = "Check login or pending email confirmation",
         description = "Initializes the XSRF-TOKEN cookie. Returns only session state, username and user ID. Pending accounts obtain confirmation details from /users/{userid}/confirmations.")

@@ -11,6 +11,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Transactional validation and lease management for email jobs used by {@link RegistrationEmailWorker}.
+ * Claims lock the account before the outbox row; completion/retry only affect the matching lease owner.
+ */
 @Service
 public class RegistrationEmailQueue {
     private final RegistrationEmailRepository emails;
@@ -26,6 +30,12 @@ public class RegistrationEmailQueue {
         this.settings = settings;
     }
 
+    /**
+     * Rechecks a candidate under account/outbox locks and reserves it for one delivery attempt.
+     * Deletes jobs whose account/code/destination/expiry is no longer valid; leaves future or actively leased jobs unclaimed.
+     * @param candidate job selected earlier; its persisted state is reloaded
+     * @return saved job with a new claim ID, lease expiry, and incremented attempt count, or null when skipped/deleted
+     */
     @Transactional
     public RegistrationEmail claim(RegistrationEmail candidate) {
         // Keep the account-before-outbox lock order used by registration/resend.
@@ -47,6 +57,11 @@ public class RegistrationEmailQueue {
         return emails.save(current.claim(UUID.randomUUID().toString(), now.plus(settings.leaseDuration())));
     }
 
+    /**
+     * Deletes a successfully sent job only if the stored claim ID still matches.
+     * A missing job or a lease taken over by another claim is left alone; SMTP has already completed before this call.
+     * @param claimed job returned by {@link #claim(RegistrationEmail)}
+     */
     @Transactional
     public void complete(RegistrationEmail claimed) {
         emails.findByIdAndUsername(claimed.id(), claimed.username())
@@ -54,6 +69,11 @@ public class RegistrationEmailQueue {
             .ifPresent(emails::delete);
     }
 
+    /**
+     * Reschedules a failed job only while its claim ID still matches; expired jobs are deleted.
+     * Releases the lease and retains the same code, with availability capped at the job expiry.
+     * @param claimed job whose SMTP attempt failed
+     */
     @Transactional
     public void retry(RegistrationEmail claimed) {
         emails.findByIdAndUsername(claimed.id(), claimed.username())

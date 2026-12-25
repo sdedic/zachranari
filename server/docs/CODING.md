@@ -5,7 +5,8 @@ REST API structures and runtime data structures must use DAOs instead of custom 
 
 Minimize dependencies between features. Use only public feature APIs from the base package, DAO structures are permitted. Do not use controllers or service implementations directly: extract the public contract, and verify with developer.
 
-All public API and data structures must be documented (javadoc); be concise: The overview mentions purpose, links to service or endpoint that uses the type. Methods must specify error conditions and document exceptions thrown, execpt of generic DB, security, ... exceptions thrown by infrastructure.
+All public API and data structures must be documented (javadoc); be concise: The overview mentions purpose, links to service or endpoint that uses the type. Methods must specify error conditions and document exceptions thrown, execpt of generic DB, security, ... exceptions thrown by infrastructure. 
+First javadoc sentence must contain concise functional summary.
 
 Controller methods must document thrown exceptions or http status codes used. OpenApi YAML must document both success and error codes.
 

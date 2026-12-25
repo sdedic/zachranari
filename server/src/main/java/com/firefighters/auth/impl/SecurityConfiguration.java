@@ -27,6 +27,12 @@ import org.springframework.security.web.context.RequestAttributeSecurityContextR
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
+/**
+ * Wires password/session/remembered authentication, cookie CSRF protection, and route authorization.
+ * Pending accounts have restricted access; private media and game APIs currently require a confirmed player.
+ *
+ * @see com.firefighters.auth.SessionAuthentication
+ */
 @Configuration
 public class SecurityConfiguration {
     @Value("${firefighters.auth.csrf-enabled:true}") boolean csrfEnabled;

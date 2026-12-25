@@ -7,7 +7,16 @@ import java.util.Locale;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 
+/**
+ * Flyway migration that makes account-owned rows cascade on account deletion in H2 and PostgreSQL.
+ * Existing foreign-key names are discovered before constraints are replaced.
+ */
 public class V6__cascade_account_deletion extends BaseJavaMigration {
+    /**
+     * Replaces the four account-ownership foreign keys using database metadata.
+     * @param context Flyway connection context
+     * @throws SQLException if an expected account foreign key is missing/ambiguous or constraint replacement fails
+     */
     @Override
     public void migrate(Context context) throws Exception {
         var connection = context.getConnection();

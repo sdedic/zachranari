@@ -17,6 +17,9 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Describes the application API and adds login/logout operations handled outside MVC controllers.
+ */
 @Configuration
 @OpenAPIDefinition(
     info = @Info(title = "Firefighters API", version = "0.1.0",

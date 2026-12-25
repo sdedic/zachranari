@@ -25,6 +25,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Owner-only profile and email-change HTTP resources using {@link AccountManagement}.
+ * Profile reads allow pending sessions; profile mutations and email-change resources require the player role.
+ */
 @RestController
 @RequestMapping("/users/{userid}")
 public class ProfileController {
@@ -36,6 +40,16 @@ public class ProfileController {
         this.sessions = sessions;
     }
 
+    /**
+     * Returns the signed-in owner's profile with HTTP 200 and no-store caching, including pending accounts.
+     * Security returns 401 without a session.
+     * @param userid requested account
+     * @param authentication current identity
+     * @param response receives cache-control headers
+     * @return credential-free profile with resource links
+     * @throws ResponseStatusException with 403 when requesting another account
+     * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account
+     */
     @GetMapping
     @Operation(summary = "Get the signed-in user's profile and pending email change")
     public UserProfile profile(@PathVariable String userid, Authentication authentication, HttpServletResponse response) {
@@ -44,6 +58,20 @@ public class ProfileController {
         return UserProfile.from(accounts.profile(userid));
     }
 
+    /**
+     * Updates an owner's confirmed account with HTTP 200 and refreshes this session after password replacement.
+     * Security rejects anonymous/pending/non-CSRF-authorized mutations with 401/403 as applicable.
+     * @param userid requested account
+     * @param update replacement profile/email and optional password-change fields
+     * @param authentication current identity
+     * @param request session to retain after changing the password
+     * @param response receives refreshed cookies when the password changes
+     * @return updated profile; proposed email remains pending
+     * @throws ResponseStatusException with 403 for another account
+     * @throws com.firefighters.auth.AccountException mapped to 400 for invalid fields, 404 for an unknown account,
+     *     409 for account/email conflicts, or 429 for email cooldown
+     * @throws AuthenticationException handled locally as HTTP 400 when the current-password check fails
+     */
     @PostMapping
     @Operation(summary = "Update title, request an email change, or change password",
         description = "Password changes require the current password and matching new passwords. Older sessions and remembered logins are revoked; this browser stays signed in. Email changes remain pending until confirmed.")
@@ -55,6 +83,16 @@ public class ProfileController {
         return UserProfile.from(profile);
     }
 
+    /**
+     * Returns the owner's pending email-change resource with HTTP 200 and no-store caching.
+     * Security requires a confirmed player (401/403 on rejection).
+     * @param userid requested account
+     * @param authentication current identity
+     * @param response receives cache-control headers
+     * @return pending destination and optional latest confirmation metadata
+     * @throws ResponseStatusException with 403 for another account or 404 when no verified pending change exists
+     * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account
+     */
     @GetMapping("/email-change")
     @Operation(summary = "Get the pending email change; returns 404 when none exists")
     public EmailChange emailChange(@PathVariable String userid,
@@ -68,6 +106,14 @@ public class ProfileController {
         return new EmailChange(profile.proposedEmail(), profile.emailConfirmation());
     }
 
+    /**
+     * Cancels the owner's pending change with HTTP 204, including when no change is pending.
+     * Security requires a confirmed player and valid CSRF header (401/403 on rejection).
+     * @param userid requested account
+     * @param authentication current identity
+     * @throws ResponseStatusException with 403 for another account
+     * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account or 409 for an unconfirmed account
+     */
     @DeleteMapping("/email-change")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Cancel a pending email change, including its codes and queued emails",
@@ -83,6 +129,11 @@ public class ProfileController {
         }
     }
 
+    /**
+     * Maps rejected profile current-password checks to HTTP 400 without logging the browser out.
+     * @param exception rejected password check, optionally carrying attempt/lockout details
+     * @return contextual {@link PasswordFailure} response
+     */
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<PasswordFailure> passwordError(AuthenticationException exception) {
         var failure = exception instanceof PasswordLoginException details ? details : null;

@@ -13,6 +13,9 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.stereotype.Component;
 
+/**
+ * HTTP implementation of {@link SessionAuthentication} that rotates session/CSRF state and invokes remembered login.
+ */
 @Component
 class SpringSessionAuthentication implements SessionAuthentication {
     private static final Logger LOG = LoggerFactory.getLogger(SpringSessionAuthentication.class);

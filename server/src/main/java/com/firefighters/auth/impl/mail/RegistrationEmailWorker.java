@@ -11,6 +11,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+/**
+ * Delivers claimed confirmation/recovery emails without holding database transactions during SMTP.
+ * Uses {@link RegistrationEmailQueue} for reservation, acknowledgement, and retry.
+ */
 @Service
 public class RegistrationEmailWorker {
     private static final Logger LOG = LoggerFactory.getLogger(RegistrationEmailWorker.class);
@@ -25,6 +29,12 @@ public class RegistrationEmailWorker {
     }
 
     // Fail fast if a caller accidentally tries to deliver inside its database transaction.
+    /**
+     * Attempts at most ten due candidates ordered by availability, using separate claim/complete/retry transactions.
+     * SMTP failures are caught and scheduled for retry. A crash after sending but before completion can cause duplicate delivery.
+     * @return number of jobs claimed for attempted delivery, including failed SMTP attempts
+     * @throws IllegalTransactionStateException if called within a transaction or transaction-synchronization scope
+     */
     public int deliverPending() {
         // Avoid even an empty transaction-synchronization scope retaining a JDBC connection.
         if (TransactionSynchronizationManager.isActualTransactionActive()

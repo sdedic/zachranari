@@ -11,12 +11,19 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
+/**
+ * Writes the HTTP 401 {@link PasswordFailure} response for rejected form logins, without caching it.
+ */
 @Component
 public class LoginFailureHandler implements AuthenticationFailureHandler {
     private final JsonMapper json;
 
     public LoginFailureHandler(JsonMapper json) { this.json = json; }
 
+    /**
+     * {@inheritDoc}
+     * Returns HTTP 401 with {@link PasswordFailure}, preserving known-account counters and using null details otherwise.
+     */
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
             throws IOException {

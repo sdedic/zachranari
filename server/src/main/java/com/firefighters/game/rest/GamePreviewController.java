@@ -6,8 +6,15 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Public game-preview endpoint returning {@link GamePreview} summaries; currently an empty catalogue.
+ */
 @RestController
 public class GamePreviewController {
+    /**
+     * Returns HTTP 200 without authentication; the catalogue is currently a stub.
+     * @return an empty list until public game teasers are implemented
+     */
     @GetMapping("/public/games/preview")
     @Operation(summary = "List public game teasers without requiring a login")
     public List<GamePreview> preview() {

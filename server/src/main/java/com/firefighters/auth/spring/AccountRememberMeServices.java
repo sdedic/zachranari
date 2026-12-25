@@ -12,6 +12,12 @@ import org.springframework.security.web.authentication.rememberme.InvalidCookieE
 import org.springframework.security.web.authentication.rememberme.PersistentTokenBasedRememberMeServices;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 
+/**
+ * Persistent-cookie adapter backed by account-serialized issuance and restoration.
+ * Currently issues cookies only for confirmed players; pending-account login cancels the cookie.
+ *
+ * @see RememberedLoginTransactions
+ */
 public class AccountRememberMeServices extends PersistentTokenBasedRememberMeServices {
     private static final Logger LOG = LoggerFactory.getLogger(AccountRememberMeServices.class);
     private final RememberedLoginTransactions rememberedLogins;
@@ -22,6 +28,12 @@ public class AccountRememberMeServices extends PersistentTokenBasedRememberMeSer
         this.rememberedLogins = rememberedLogins;
     }
 
+    /**
+     * {@inheritDoc}
+     * Serializes inherited token validation/rotation and principal loading with password reset.
+     * @throws org.springframework.security.core.AuthenticationException if cookie structure, account, lockout,
+     *     expiry, or token validation rejects automatic login
+     */
     @Override
     protected UserDetails processAutoLoginCookie(String[] cookies, HttpServletRequest request, HttpServletResponse response) {
         if (cookies.length != 2) throw new InvalidCookieException("Invalid remembered login");
@@ -30,6 +42,10 @@ public class AccountRememberMeServices extends PersistentTokenBasedRememberMeSer
         return user;
     }
 
+    /**
+     * {@inheritDoc}
+     * Issues a cookie only for a confirmed, unlocked, current-generation player; otherwise cancels the cookie.
+     */
     @Override
     protected void onLoginSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
         // A password-only registration session must not receive a persistent login.

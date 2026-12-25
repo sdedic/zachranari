@@ -6,6 +6,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
+/**
+ * Schedules {@link RegistrationEmailWorker} when delivery is enabled; also enables application scheduling.
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
 public class EmailDeliveryConfiguration {

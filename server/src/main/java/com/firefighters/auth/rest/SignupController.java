@@ -9,6 +9,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * Creates account resources through {@link AccountManagement}; signup does not establish a session.
+ */
 @RestController
 @RequestMapping("/auth/signup")
 public class SignupController {
@@ -16,6 +19,13 @@ public class SignupController {
 
     public SignupController(AccountManagement accounts) { this.accounts = accounts; }
 
+    /**
+     * Creates a pending account and returns HTTP 201 with its /users/{username} Location.
+     * No session is established. The security chain rejects missing/invalid CSRF with 403.
+     * @param registration username, raw password, and email
+     * @return created-resource response with no body
+     * @throws com.firefighters.auth.AccountException mapped to 400 for invalid input or 409 for an occupied name/address
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a user and queue the initial email confirmation",

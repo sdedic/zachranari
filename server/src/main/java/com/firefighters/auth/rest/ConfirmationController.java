@@ -8,6 +8,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Lists and issues confirmation resources through {@link AccountManagement}.
+ * Requires a session; owner/admin authorization is currently deferred rather than enforced by this controller.
+ */
 @RestController
 @RequestMapping("/users/{userid}/confirmations")
 public class ConfirmationController {
@@ -15,6 +19,14 @@ public class ConfirmationController {
 
     public ConfirmationController(AccountManagement accounts) { this.accounts = accounts; }
 
+    /**
+     * Returns HTTP 200 confirmation metadata with no-store caching, newest first.
+     * Requires a session (401 otherwise); this controller currently does not compare the requested user with the principal.
+     * @param userid account whose pending-address confirmations are listed
+     * @param response receives the cache-control header
+     * @return active metadata without raw codes/hashes
+     * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account
+     */
     @GetMapping
     @Operation(summary = "List unexpired confirmations for the user's pending email, newest first",
         description = "Returns metadata only. Fine-grained owner/admin authorization is deferred; a session is currently required.")
@@ -23,6 +35,14 @@ public class ConfirmationController {
         return accounts.confirmations(userid);
     }
 
+    /**
+     * Queues another pending-address code and returns HTTP 201; earlier valid codes remain usable.
+     * Requires a session and CSRF header (401/403 on rejection); owner authorization is currently deferred.
+     * @param userid account for which to issue a code
+     * @return new confirmation metadata
+     * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account, 409 with no pending address,
+     *     or 429 during cooldown; the latter includes Retry-After when metadata is present
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Issue an additional email confirmation and queue delivery",

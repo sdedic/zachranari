@@ -8,6 +8,10 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+/**
+ * SMTP transport for confirmation and recovery messages, invoked by {@link RegistrationEmailWorker} after claiming commits.
+ * Messages contain raw one-time codes and must not be logged.
+ */
 @Service
 public class ConfirmationMailer {
     private final JavaMailSender mail;
@@ -18,10 +22,28 @@ public class ConfirmationMailer {
         this.settings = settings;
     }
 
+    /**
+     * Sends an initial/address-verification email through the configured SMTP transport.
+     * Call outside a database transaction, normally through {@link RegistrationEmailWorker}.
+     * @param email recipient address
+     * @param username account name for the greeting
+     * @param token raw verification code
+     * @param expiresAt expiry displayed in the message
+     * @throws org.springframework.mail.MailException if transport fails; the worker schedules retry
+     */
     public void send(String email, String username, String token, Instant expiresAt) {
         send(email, username, token, expiresAt, TokenPurpose.EMAIL_VERIFICATION);
     }
 
+    /**
+     * Sends a verification or recovery email; this method performs SMTP and does not enqueue/retry itself.
+     * @param email recipient address
+     * @param username account name for the greeting
+     * @param token raw code
+     * @param expiresAt expiry displayed in the message
+     * @param purpose determines the verification/recovery subject and instructions
+     * @throws org.springframework.mail.MailException if transport fails; the worker schedules retry
+     */
     public void send(String email, String username, String token, Instant expiresAt, TokenPurpose purpose) {
         var message = new SimpleMailMessage();
         message.setFrom(settings.from());

@@ -9,6 +9,9 @@ import org.springframework.data.jdbc.repository.config.JdbcConfiguration;
 import org.springframework.data.relational.RelationalManagedTypes;
 import org.springframework.data.relational.core.mapping.NamingStrategy;
 
+/**
+ * Configures JDBC mapping to match the unquoted identifiers used by Flyway in H2 and PostgreSQL.
+ */
 @Configuration(proxyBeanMethods = false)
 public class PersistenceConfiguration {
     @Bean

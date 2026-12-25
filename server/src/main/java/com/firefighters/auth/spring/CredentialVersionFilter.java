@@ -9,12 +9,20 @@ import java.io.IOException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/**
+ * Invalidates sessions whose account was deleted or whose credential generation changed.
+ * Used by the security chain so password-reset revocation works across server instances.
+ */
 // A database generation makes password-reset session revocation work across server instances.
 public class CredentialVersionFilter extends OncePerRequestFilter {
     private final AccountRepository accounts;
 
     public CredentialVersionFilter(AccountRepository accounts) { this.accounts = accounts; }
 
+    /**
+     * {@inheritDoc}
+     * Clears authentication and invalidates the HTTP session before continuing when the account/generation no longer matches.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {

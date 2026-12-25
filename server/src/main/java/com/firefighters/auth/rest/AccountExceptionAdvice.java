@@ -9,8 +9,22 @@ import org.springframework.data.relational.core.conversion.DbActionExecutionExce
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+/**
+ * Translates account failures into {@link ApiError} responses for REST controllers.
+ * Maps cooldown metadata to Retry-After and persistence write failures to HTTP 409.
+ */
 @RestControllerAdvice
 public class AccountExceptionAdvice {
+    /**
+     * Maps INVALID_INPUT/INVALID_CODE to 400, NOT_FOUND to 404, CONFLICT to 409, and TOO_MANY_REQUESTS to 429.
+     * @param exception account-service failure
+     * @return error body and optional Retry-After header for cooldown metadata
+     */
+    /**
+     * Maps handled data-integrity/aggregate-write failures to HTTP 409 with a generic profile/email conflict message.
+     * @param exception persistence write failure
+     * @return credential-free error response
+     */
     @ExceptionHandler(AccountException.class)
     public ResponseEntity<ApiError> accountError(AccountException exception) {
         var response = ResponseEntity.status(AccountErrorResponses.status(exception));

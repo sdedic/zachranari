@@ -5,6 +5,10 @@ import java.time.Instant;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
 
+/**
+ * Security principal built from {@link Account}, carrying its credential generation for session invalidation.
+ * Confirmed accounts receive the player role; pending accounts receive only the registration role.
+ */
 public class AccountPrincipal extends User {
     private final long credentialsVersion;
 

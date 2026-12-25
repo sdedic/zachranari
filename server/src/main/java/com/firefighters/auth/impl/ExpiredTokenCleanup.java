@@ -9,6 +9,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Scheduled removal of expired account tokens and queued emails, retaining tokens whose resend cooldown is active.
+ *
+ * @see com.firefighters.auth.dao.AccountTokenRepository#deleteExpired(java.time.Instant)
+ */
 @Service
 public class ExpiredTokenCleanup {
     private static final Logger LOG = LoggerFactory.getLogger(ExpiredTokenCleanup.class);
@@ -20,6 +25,9 @@ public class ExpiredTokenCleanup {
         this.emails = emails;
     }
 
+    /**
+     * Removes expired outbox jobs and tokens whose expiry and resend cooldown have both ended, in one transaction.
+     */
     @Scheduled(fixedDelayString = "${firefighters.auth.token-cleanup-interval:1h}",
         initialDelayString = "${firefighters.auth.token-cleanup-interval:1h}")
     @Transactional

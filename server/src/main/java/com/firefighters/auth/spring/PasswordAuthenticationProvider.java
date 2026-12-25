@@ -18,6 +18,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Verifies passwords and persists consecutive-failure/lockout state for account login and profile password checks.
+ * Uses a dummy password hash for unknown/locked accounts; failed attempts commit despite authentication exceptions.
+ *
+ * @see PasswordLoginException
+ */
 @Service
 public class PasswordAuthenticationProvider implements AuthenticationProvider {
     private static final Logger LOG = LoggerFactory.getLogger(PasswordAuthenticationProvider.class);
@@ -33,6 +39,15 @@ public class PasswordAuthenticationProvider implements AuthenticationProvider {
         dummyHash = passwords.encode("unknown-account-dummy-password");
     }
 
+    /**
+     * Verifies credentials under an account write lock and returns current confirmed/pending authorities.
+     * Successful checks clear password failures. Rejected known-account checks persist counters/lockout despite the exception;
+     * attempts during an active lockout do not extend it.
+     * @param authentication username/password authentication request
+     * @return authenticated token without the raw password
+     * @throws BadCredentialsException for an unknown account
+     * @throws PasswordLoginException for an incorrect/oversized password or active lockout
+     */
     @Override
     @Transactional(noRollbackFor = AuthenticationException.class)
     public Authentication authenticate(Authentication authentication) {
@@ -70,6 +85,11 @@ public class PasswordAuthenticationProvider implements AuthenticationProvider {
         return result;
     }
 
+    /**
+     * Reports support for username/password requests and their subclasses.
+     * @param authentication requested token type
+     * @return whether this provider handles that type
+     */
     @Override
     public boolean supports(Class<?> authentication) {
         return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);

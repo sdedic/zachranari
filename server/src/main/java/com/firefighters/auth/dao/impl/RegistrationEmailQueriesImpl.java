@@ -10,6 +10,10 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
 
+/**
+ * Spring Data fragment implementing {@link RegistrationEmailQueries} with due-time and lease predicates.
+ * The caller supplies ordering and paging; the queue performs the subsequent transactional claim.
+ */
 public class RegistrationEmailQueriesImpl implements RegistrationEmailQueries {
     private final JdbcAggregateOperations aggregates;
 
