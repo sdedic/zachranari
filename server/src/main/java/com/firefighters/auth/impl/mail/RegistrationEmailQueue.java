@@ -1,11 +1,11 @@
 package com.firefighters.auth.impl.mail;
 
 import com.firefighters.auth.impl.EmailDeliveryProperties;
-import com.firefighters.dao.auth.AccountRepository;
-import com.firefighters.dao.auth.AccountTokenRepository;
-import com.firefighters.dao.auth.TokenPurpose;
-import com.firefighters.dao.signup.RegistrationEmail;
-import com.firefighters.dao.signup.RegistrationEmailRepository;
+import com.firefighters.auth.dao.AccountRepository;
+import com.firefighters.auth.dao.AccountTokenRepository;
+import com.firefighters.auth.dao.TokenPurpose;
+import com.firefighters.auth.dao.RegistrationEmail;
+import com.firefighters.auth.dao.RegistrationEmailRepository;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;

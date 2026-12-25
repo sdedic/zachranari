@@ -2,8 +2,8 @@ package com.firefighters.auth.impl;
 
 import com.firefighters.auth.spring.AccountPrincipal;
 
-import com.firefighters.dao.auth.AccountRepository;
-import com.firefighters.dao.auth.PersistentLoginRepository;
+import com.firefighters.auth.dao.AccountRepository;
+import com.firefighters.auth.dao.PersistentLoginRepository;
 import java.time.Instant;
 import java.util.function.Supplier;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationException;

@@ -2,9 +2,9 @@ package com.firefighters.auth.impl;
 
 import com.firefighters.auth.AccountTokenFixtures;
 import com.firefighters.auth.spring.*;
-import com.firefighters.dao.auth.*;
-import com.firefighters.dao.signup.RegistrationEmail;
-import com.firefighters.dao.signup.RegistrationEmailRepository;
+import com.firefighters.auth.dao.*;
+import com.firefighters.auth.dao.RegistrationEmail;
+import com.firefighters.auth.dao.RegistrationEmailRepository;
 import com.firefighters.auth.AccountManagement;
 import com.firefighters.auth.impl.mail.RegistrationEmailWorker;
 import java.net.*;

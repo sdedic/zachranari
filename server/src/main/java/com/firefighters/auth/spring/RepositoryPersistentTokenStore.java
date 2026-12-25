@@ -1,7 +1,7 @@
 package com.firefighters.auth.spring;
 
-import com.firefighters.dao.auth.PersistentLogin;
-import com.firefighters.dao.auth.PersistentLoginRepository;
+import com.firefighters.auth.dao.PersistentLogin;
+import com.firefighters.auth.dao.PersistentLoginRepository;
 
 import java.util.Date;
 import org.springframework.security.web.authentication.rememberme.PersistentRememberMeToken;

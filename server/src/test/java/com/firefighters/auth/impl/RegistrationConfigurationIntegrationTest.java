@@ -5,7 +5,7 @@ import com.firefighters.auth.AccountManagement;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
-import com.firefighters.dao.signup.RegistrationEmailRepository;
+import com.firefighters.auth.dao.RegistrationEmailRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.javamail.JavaMailSender;

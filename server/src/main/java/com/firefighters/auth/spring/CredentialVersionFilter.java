@@ -1,6 +1,6 @@
 package com.firefighters.auth.spring;
 
-import com.firefighters.dao.auth.AccountRepository;
+import com.firefighters.auth.dao.AccountRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

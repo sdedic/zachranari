@@ -3,7 +3,7 @@ package com.firefighters.auth.impl.mail;
 import java.time.Instant;
 
 import com.firefighters.auth.impl.RegistrationProperties;
-import com.firefighters.dao.auth.TokenPurpose;
+import com.firefighters.auth.dao.TokenPurpose;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;

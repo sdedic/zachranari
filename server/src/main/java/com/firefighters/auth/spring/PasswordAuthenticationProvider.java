@@ -3,7 +3,7 @@ package com.firefighters.auth.spring;
 import com.firefighters.auth.PasswordLoginException;
 import com.firefighters.auth.impl.PasswordSecurityProperties;
 
-import com.firefighters.dao.auth.AccountRepository;
+import com.firefighters.auth.dao.AccountRepository;
 import com.firefighters.auth.Usernames;
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;

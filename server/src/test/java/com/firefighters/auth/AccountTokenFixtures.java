@@ -1,8 +1,8 @@
 package com.firefighters.auth;
 
-import com.firefighters.dao.auth.AccountToken;
-import com.firefighters.dao.auth.AccountTokenRepository;
-import com.firefighters.dao.auth.TokenPurpose;
+import com.firefighters.auth.dao.AccountToken;
+import com.firefighters.auth.dao.AccountTokenRepository;
+import com.firefighters.auth.dao.TokenPurpose;
 import java.time.Instant;
 
 public final class AccountTokenFixtures {

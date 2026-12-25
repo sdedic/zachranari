@@ -1,6 +1,6 @@
 package com.firefighters.auth.spring;
 
-import com.firefighters.dao.auth.Account;
+import com.firefighters.auth.dao.Account;
 import java.time.Instant;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;

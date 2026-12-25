@@ -4,7 +4,7 @@ import com.firefighters.auth.spring.AccountRememberMeServices;
 import com.firefighters.auth.spring.CredentialVersionFilter;
 import com.firefighters.auth.spring.LoginFailureHandler;
 import com.firefighters.auth.spring.PasswordAuthenticationProvider;
-import com.firefighters.dao.auth.AccountRepository;
+import com.firefighters.auth.dao.AccountRepository;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;

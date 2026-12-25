@@ -1,13 +1,13 @@
 package com.firefighters.auth.impl;
 
 import com.firefighters.auth.impl.ExpiredTokenCleanup;
-import com.firefighters.dao.auth.Account;
-import com.firefighters.dao.auth.AccountRepository;
-import com.firefighters.dao.auth.AccountToken;
-import com.firefighters.dao.auth.AccountTokenRepository;
-import com.firefighters.dao.auth.TokenPurpose;
-import com.firefighters.dao.signup.RegistrationEmail;
-import com.firefighters.dao.signup.RegistrationEmailRepository;
+import com.firefighters.auth.dao.Account;
+import com.firefighters.auth.dao.AccountRepository;
+import com.firefighters.auth.dao.AccountToken;
+import com.firefighters.auth.dao.AccountTokenRepository;
+import com.firefighters.auth.dao.TokenPurpose;
+import com.firefighters.auth.dao.RegistrationEmail;
+import com.firefighters.auth.dao.RegistrationEmailRepository;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.params.ParameterizedTest;
