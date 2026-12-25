@@ -446,15 +446,17 @@ components:
           type: string
         description:
           type: string
+    AuthenticationState:
+      type: string
+      enum:
+      - ANONYMOUS
+      - REGISTRATION_PENDING
+      - AUTHENTICATED
     LoginState:
       type: object
       properties:
         state:
-          type: string
-          enum:
-          - ANONYMOUS
-          - REGISTRATION_PENDING
-          - AUTHENTICATED
+          $ref: "#/components/schemas/AuthenticationState"
         username:
           type: string
         userId:

@@ -40,6 +40,9 @@ firefighters:
       poll-interval: ${REGISTRATION_DELIVERY_POLL_INTERVAL:1s}
       retry-delay: ${REGISTRATION_DELIVERY_RETRY_DELAY:30s}
       lease-duration: ${REGISTRATION_DELIVERY_LEASE_DURATION:2m}
+logging:
+  level:
+    org.springframework.security.web.csrf.CsrfFilter: DEBUG
 springdoc:
   paths-to-match: /api/**, /auth/**, /users/**, /public/**
   swagger-ui:

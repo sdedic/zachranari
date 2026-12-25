@@ -16,3 +16,10 @@ spring:
 firefighters:
   registration:
     from: ${REGISTRATION_EMAIL_FROM:garat@volny.cz}
+
+springdoc:
+  swagger-ui:
+    csrf:
+      enabled: true
+      cookie-name: XSRF-TOKEN
+      header-name: X-XSRF-TOKEN

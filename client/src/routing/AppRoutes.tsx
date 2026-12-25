@@ -1,7 +1,6 @@
 import { useRoutes } from 'react-router';
 import type { RouteObject } from 'react-router';
-import { authRoutes } from '../auth/routes';
-import { AccountRoute } from '../auth/AccountRoute';
+import { AccountRoute, authRoutes } from '../auth';
 import { homeRoutes } from '../home/routes';
 import { profileRoutes } from '../profile/routes';
 import { AppLayout } from '../layouts/AppLayout';

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../api/http';
-
-type GamePreview = { id: string; title: string; description: string };
+import { getGamePreviews } from '../home/api';
+import type { GamePreview } from '../home/api';
 
 type PreviewState =
   | { status: 'loading' }
@@ -56,11 +55,7 @@ export function GamePreviewSection() {
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
-    void apiFetch('/public/games/preview', { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error('Game previews unavailable');
-        return response.json() as Promise<GamePreview[]>;
-      })
+    void getGamePreviews(controller.signal)
       .then(games => {
         if (!controller.signal.aborted) setState({ status: 'ready', games });
       })

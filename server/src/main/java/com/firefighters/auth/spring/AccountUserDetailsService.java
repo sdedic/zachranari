@@ -1,6 +1,6 @@
 package com.firefighters.auth.spring;
 
-import com.firefighters.auth.impl.Usernames;
+import com.firefighters.auth.Usernames;
 import com.firefighters.dao.auth.AccountRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

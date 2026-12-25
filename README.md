@@ -62,6 +62,35 @@ The generated file is a build artifact excluded from Git. `server/src/main/opena
 cp server/target/openapi/firefighters-api.yaml server/src/main/openapi/firefighters-api.yaml
 ```
 
+### TypeScript API types
+
+The client uses `openapi-typescript` to generate
+`client/src/generated/firefighters-api.d.ts` from the checked-in
+`server/src/main/openapi/firefighters-api.yaml`. Generation runs automatically
+before `npm run dev` and `npm run build`; no running backend is needed. The
+frontend Docker build uses the same schema and generation command.
+The generator is pinned to 6.7.6, which supports OpenAPI 3.1 without depending on
+the TypeScript 5 compiler API; the application keeps using TypeScript 7.
+
+To regenerate manually after refreshing the YAML snapshot:
+
+```sh
+cd client
+npm run generate:api
+```
+
+Commit the refreshed YAML and generated declaration together. To check for stale
+declarations without changing the file, run `npm run check:api` in `client`.
+Import generated types with, for example:
+
+```ts
+import type { components } from '../generated/firefighters-api';
+
+type RegistrationStatus = components['schemas']['RegistrationStatus'];
+```
+
+These declarations describe the schema; they do not validate responses at runtime.
+
 ## Verification
 
 ```sh

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AccountError } from '../auth/api';
-import { AccountPanel } from '../components/AccountPanel';
+import { AccountError, AccountPanel, useSession } from '../auth';
 import * as api from '../profile/api';
 import type { Profile } from '../profile/api';
 
@@ -9,11 +8,10 @@ type Props = {
   username: string;
   userId: string;
   onBack: () => void;
-  onBusyChange: (busy: boolean) => void;
-  onSessionExpired: () => void;
 };
 
-export function ProfileScreen({ username, userId, onBack, onBusyChange, onSessionExpired }: Props) {
+export function ProfileScreen({ username, userId, onBack }: Props) {
+  const { refresh } = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [title, setTitle] = useState('');
   const [email, setEmail] = useState('');
@@ -51,16 +49,15 @@ export function ProfileScreen({ username, userId, onBack, onBusyChange, onSessio
     }).catch(error => {
       if (!active) return;
       setError(error instanceof Error ? error.message : 'Unable to load your profile.');
-      if (error instanceof AccountError && error.status === 401) onSessionExpired();
+      if (error instanceof AccountError && error.status === 401) void refresh();
     }).finally(() => window.clearTimeout(timer));
     return () => { active = false; controller.abort(); window.clearTimeout(timer); };
-  }, [userId, attempt]);
+  }, [userId, attempt, refresh]);
 
   async function perform(action: () => Promise<Profile>, success: string) {
     if (operation.current) return;
     operation.current = true;
     setBusy(true);
-    onBusyChange(true);
     setError('');
     setNotice('');
     try {
@@ -74,13 +71,12 @@ export function ProfileScreen({ username, userId, onBack, onBusyChange, onSessio
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to save your profile.');
       if (error instanceof AccountError) {
-        if (error.status === 401) onSessionExpired();
+        if (error.status === 401) void refresh();
         if (error.registration) setProfile(current => current ? { ...current, emailConfirmation: error.registration ?? null } : current);
       }
     } finally {
       operation.current = false;
       setBusy(false);
-      onBusyChange(false);
     }
   }
 

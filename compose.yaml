@@ -29,7 +29,9 @@ services:
       start_period: 30s
     restart: unless-stopped
   client:
-    build: ./client
+    build:
+      context: .
+      dockerfile: client/Dockerfile
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:

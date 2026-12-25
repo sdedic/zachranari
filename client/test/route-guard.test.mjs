@@ -15,9 +15,12 @@ test('the root guard allows public pages during session checks and errors but bl
   });
   try {
     const { AppRoutes } = await vite.ssrLoadModule('/src/routing/AppRoutes.tsx');
-    const { SessionContext } = await vite.ssrLoadModule('/src/auth/SessionContext.ts');
-    const { useSession } = await vite.ssrLoadModule('/src/auth/api.ts');
+    const { useSession } = await vite.ssrLoadModule('/src/auth');
+    const { SessionContext } = await vite.ssrLoadModule('/src/auth/sessionController.ts');
+    const { AccountActionsContext } = await vite.ssrLoadModule('/src/auth/account/AccountActionsContext.ts');
+    const { FlashMessages } = await vite.ssrLoadModule('/src/feedback/FlashMessages.tsx');
     let session;
+    const actions = { signIn() {}, signUp() {}, signOut() {}, confirm() {}, resend() {} };
     function SessionConsumer() {
       assert.equal(useSession(), session);
       return 'Shared session';
@@ -27,13 +30,12 @@ test('the root guard allows public pages during session checks and errors but bl
     function render(path) {
       return renderToString(createElement(MemoryRouter, {
         basename: '/web/', initialEntries: ['/web' + path],
-      }, createElement(SessionContext.Provider, { value: session }, createElement(AppRoutes))));
+      }, createElement(SessionContext.Provider, { value: session },
+        createElement(AccountActionsContext.Provider, { value: actions },
+          createElement(FlashMessages, null, createElement(AppRoutes))))));
     }
     for (const sessionError of ['', 'Connection failed']) {
-      session = {
-        auth: null, sessionError, formError: '', notice: '', busy: false,
-        clearFeedback() {}, retrySession() {},
-      };
+      session = { auth: null, loading: !sessionError, error: sessionError, refresh: async () => {} };
       assert.equal(renderToString(createElement(SessionContext.Provider, { value: session },
         createElement(SessionConsumer))), 'Shared session');
       assert.match(render('/'), /EVERY RESCUE STARTS WITH YOU/);
@@ -47,7 +49,8 @@ test('the root guard allows public pages during session checks and errors but bl
     session = {
       ...session,
       auth: { state: 'AUTHENTICATED', username: 'player', userId: 'player' },
-      sessionError: '',
+      loading: false,
+      error: '',
     };
     assert.match(render('/unknown-page'), /Page not found/);
     assert.match(render('/login'), /Page not found/);

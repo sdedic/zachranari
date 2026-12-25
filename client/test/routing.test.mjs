@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { returnDestination, routeAccess, routeRedirect } from '../src/auth/routing.ts';
+import { returnDestination, routeAccess, routeRedirect } from '../src/routing/routing.ts';
 
 test('only the index and auth subtree are unprotected, with state-specific auth pages', () => {
   for (const path of ['/', '/?from=games#preview']) {

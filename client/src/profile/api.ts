@@ -1,14 +1,23 @@
 import { apiFetch } from '../api/http';
-import { AccountError, verifyEmail } from '../auth/api';
-import type { RegistrationStatus } from '../auth/api';
+import { AccountError, verifyEmail } from '../auth';
+import type { RegistrationStatus } from '../auth';
+
+// BEGIN server-side structures: profile requests and responses.
+export type ProfileLinks = {
+  self: string;
+  confirmations: string;
+  emailChange?: string;
+};
 
 export type Profile = {
+  userId: string;
   username: string;
   title: string;
   email: string;
   proposedEmail: string | null;
+  emailVerified: boolean;
   emailConfirmation: RegistrationStatus | null;
-  links: { self: string; confirmations: string; emailChange?: string };
+  links: ProfileLinks;
 };
 
 export type ProfileUpdate = {
@@ -19,10 +28,18 @@ export type ProfileUpdate = {
   passwordConfirmation: string;
 };
 
+export type ProfileErrorResponse = {
+  message?: string;
+  remainingAttempts?: number | null;
+  lockoutUntil?: string | null;
+  registration?: RegistrationStatus | null;
+};
+// END server-side structures.
+
 async function request(path: string, options: RequestInit = {}): Promise<Response> {
   const response = await apiFetch(path, options);
   if (!response.ok) {
-    const error = await response.json().catch(() => null);
+    const error: ProfileErrorResponse | null = await response.json().catch(() => null);
     let message = error?.message ?? 'Unable to update your profile. Please try again.';
     if (response.status === 401) message = 'Your session has expired. Log in again.';
     if (response.status === 403) message = 'Reload the page and check that your email is confirmed.';

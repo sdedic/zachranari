@@ -4,7 +4,7 @@ import com.firefighters.auth.PasswordLoginException;
 import com.firefighters.auth.impl.PasswordSecurityProperties;
 
 import com.firefighters.dao.auth.AccountRepository;
-import com.firefighters.auth.impl.Usernames;
+import com.firefighters.auth.Usernames;
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;

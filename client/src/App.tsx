@@ -1,6 +1,7 @@
-import { SessionProvider } from './auth/SessionProvider';
+import { FlashMessages } from './feedback/FlashMessages';
+import { SessionProvider } from './auth';
 import { AppRoutes } from './routing/AppRoutes';
 
 export function App() {
-  return <SessionProvider><AppRoutes /></SessionProvider>;
+  return <SessionProvider><FlashMessages><AppRoutes /></FlashMessages></SessionProvider>;
 }

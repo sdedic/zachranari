@@ -1,15 +1,22 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { useSession } from './api';
-import { returnDestination, routeAccess, routeRedirect } from './routing';
+import { useSession } from '.';
+import { returnDestination, routeAccess, routeRedirect } from '../routing/routing';
 
+/**
+ * Guards nested routes and renders their Outlet when account access is allowed.
+ * Public pages remain available during session checks and connection failures;
+ * other pages show a status/retry message or redirect to login/confirmation.
+ * Redirects preserve the intended destination in location.state.returnTo.
+ * Requires SessionProvider and a React Router; use as a parent route element.
+ */
 export function AccountRoute() {
-  const { auth, sessionError, retrySession } = useSession();
+  const { auth, error, refresh } = useSession();
   const location = useLocation();
   const access = routeAccess(location.pathname);
   if (access === 'public') return <Outlet />;
-  if (sessionError) return <div role="status">
+  if (error) return <div role="status">
     <p className="muted">Reconnect to check access to this page.</p>
-    <button className="text-button" onClick={retrySession}>Retry connection</button>
+    <button className="text-button" onClick={() => void refresh()}>Retry connection</button>
   </div>;
   if (!auth) return <p className="muted" role="status">Checking sign-in…</p>;
 

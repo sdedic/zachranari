@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseLoginFailure, loginFailureMessage } from '../src/auth/loginFailure.ts';
+import { parseLoginFailure, loginFailureMessage } from '../src/auth/account/loginFailure.ts';
 
 for (const remainingAttempts of [1, 2, 4]) {
   test(`warns about the ${remainingAttempts} remaining password attempts`, () => {

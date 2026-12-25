@@ -1,0 +1,12 @@
+**
+!client/
+!client/**
+!server/
+!server/src/
+!server/src/main/
+!server/src/main/openapi/
+!server/src/main/openapi/firefighters-api.yaml
+client/node_modules/
+client/dist/
+client/.idea/
+client/*.local

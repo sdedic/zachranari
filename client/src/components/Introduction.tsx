@@ -1,17 +1,14 @@
 import { useEffect, useRef } from 'react';
+import type { ReactElement } from 'react';
 import { Link } from 'react-router';
-import type { LoginState } from '../auth/api';
+import { useSession } from '../auth';
 
 type Props = {
-  auth: LoginState | null;
-  canSignIn: boolean;
-  busy: boolean;
   focusHeading: boolean;
-  onSignUp: () => void;
-  onExplore: () => void;
 };
 
-export function Introduction({ auth, canSignIn, busy, focusHeading, onSignUp, onExplore }: Props) {
+export function Introduction({ focusHeading }: Props): ReactElement {
+  const { auth } = useSession();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -33,15 +30,12 @@ export function Introduction({ auth, canSignIn, busy, focusHeading, onSignUp, on
             <span className="dot connected" /> Signed in as <strong>{auth.username}</strong>
           </span>
         )}
-        {canSignIn && (
-          <button className="button primary" onClick={onSignUp} disabled={busy}>
+        {auth?.state === 'ANONYMOUS' && (
+          <Link className="button primary" to="/auth/signup">
             Join the team <span aria-hidden="true">↗</span>
-          </button>
+          </Link>
         )}
-        <Link className="button subtle" to="/#games" aria-disabled={busy} onClick={event => {
-          if (busy) event.preventDefault();
-          else onExplore();
-        }}>
+        <Link className="button subtle" to="/#games">
           Explore games <span aria-hidden="true">↓</span>
         </Link>
       </div>
