@@ -3,6 +3,10 @@ package com.firefighters.core.spring;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.servers.Server;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.headers.Header;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.media.Content;
@@ -27,6 +31,29 @@ import org.springframework.context.annotation.Configuration;
     servers = @Server(url = "/", description = "Current server")
 )
 public class OpenApiConfiguration {
+    /**
+     * Registers reusable security and account-error responses referenced by controller annotations.
+     * @return API components with unspecified security-error bodies and the existing account-error contract
+     */
+    @Bean
+    OpenAPI sharedResponses() {
+        return new OpenAPI().components(new Components()
+            .addResponses("AuthenticationRequired", new ApiResponse().description("Sign in required")
+                .content(new Content().addMediaType("*/*", new MediaType())))
+            .addResponses("Forbidden", new ApiResponse()
+                .description("Access denied by role or ownership checks, or missing/invalid CSRF token on mutations")
+                .content(new Content().addMediaType("*/*", new MediaType())))
+            .addResponses("AccountNotFound", new ApiResponse().description("Account not found")
+                .content(new Content().addMediaType("application/json",
+                    new MediaType().schema(new Schema<>().$ref("#/components/schemas/ApiError")))))
+            .addResponses("ConfirmationCooldown", new ApiResponse().description("Confirmation resend cooldown is active")
+                .addHeaderObject("Retry-After", new Header()
+                    .description("Seconds until another code can be requested; present when cooldown metadata is available")
+                    .schema(new IntegerSchema()))
+                .content(new Content().addMediaType("application/json",
+                    new MediaType().schema(new Schema<>().$ref("#/components/schemas/ApiError"))))));
+    }
+
     @Bean
     OpenApiCustomizer authenticationEndpoints() {
         // These endpoints are handled by security filters rather than MVC controllers.

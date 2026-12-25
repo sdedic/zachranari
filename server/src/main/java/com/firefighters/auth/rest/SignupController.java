@@ -1,9 +1,16 @@
 package com.firefighters.auth.rest;
 
+import io.swagger.v3.oas.annotations.headers.Header;
+import java.util.Map;
+import com.firefighters.auth.ApiError;
 import com.firefighters.auth.Registration;
 import com.firefighters.auth.AccountManagement;
 import com.firefighters.auth.Usernames;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
@@ -26,6 +33,16 @@ public class SignupController {
      * @return created-resource response with no body
      * @throws com.firefighters.auth.AccountException mapped to 400 for invalid input or 409 for an occupied name/address
      */
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Pending account created; log in before verification",
+            headers = @Header(name = "Location", description = "Created user resource",
+                schema = @Schema(type = "string")), content = @Content),
+        @ApiResponse(responseCode = "400", description = "Invalid username, password, or email; malformed JSON or a missing body uses the framework error representation",
+            content = @Content(mediaType = "application/json", schema = @Schema(anyOf = {ApiError.class, Map.class}))),
+        @ApiResponse(responseCode = "409", description = "Username or email is already in use",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+    })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a user and queue the initial email confirmation",

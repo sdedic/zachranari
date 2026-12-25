@@ -1,5 +1,9 @@
 package com.firefighters.auth.rest;
 
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.Hidden;
+import java.util.Map;
+import com.firefighters.auth.ApiError;
 import com.firefighters.auth.EmailChange;
 import com.firefighters.auth.PasswordFailure;
 import com.firefighters.auth.UserProfile;
@@ -8,6 +12,10 @@ import com.firefighters.auth.PasswordLoginException;
 import com.firefighters.auth.ProfileUpdate;
 import com.firefighters.auth.SessionAuthentication;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -30,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Profile reads allow pending sessions; profile mutations and email-change resources require the player role.
  */
 @RestController
+@AuthenticationRequired
 @RequestMapping("/users/{userid}")
 public class ProfileController {
     private final AccountManagement accounts;
@@ -50,6 +59,11 @@ public class ProfileController {
      * @throws ResponseStatusException with 403 when requesting another account
      * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account
      */
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Owner profile, including pending email state", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "404", ref = "#/components/responses/AccountNotFound")
+    })
     @GetMapping
     @Operation(summary = "Get the signed-in user's profile and pending email change")
     public UserProfile profile(@PathVariable String userid, Authentication authentication, HttpServletResponse response) {
@@ -72,6 +86,19 @@ public class ProfileController {
      *     409 for account/email conflicts, or 429 for email cooldown
      * @throws AuthenticationException handled locally as HTTP 400 when the current-password check fails
      */
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Updated owner profile; email changes remain pending until verified", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "Invalid fields (ApiError) or rejected current password (PasswordFailure); malformed JSON or a missing body uses the framework error representation",
+            content = @Content(mediaType = "application/json", schema = @Schema(anyOf = {ApiError.class, PasswordFailure.class, Map.class}))),
+        @ApiResponse(responseCode = "404", ref = "#/components/responses/AccountNotFound"),
+        @ApiResponse(responseCode = "409", description = "Account state or email prevents the update",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
+        @ApiResponse(responseCode = "429", description = "Email confirmation resend cooldown is active",
+            headers = @Header(name = "Retry-After", description = "Seconds until another code can be requested; present when cooldown metadata is available",
+                schema = @Schema(type = "integer")),
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+    })
     @PostMapping
     @Operation(summary = "Update title, request an email change, or change password",
         description = "Password changes require the current password and matching new passwords. Older sessions and remembered logins are revoked; this browser stays signed in. Email changes remain pending until confirmed.")
@@ -93,6 +120,12 @@ public class ProfileController {
      * @throws ResponseStatusException with 403 for another account or 404 when no verified pending change exists
      * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account
      */
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Pending email change and latest confirmation metadata", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "404", description = "Account not found (ApiError), or no verified pending email change (framework error representation)",
+            content = @Content(mediaType = "application/json", schema = @Schema(anyOf = {ApiError.class, Map.class})))
+    })
     @GetMapping("/email-change")
     @Operation(summary = "Get the pending email change; returns 404 when none exists")
     public EmailChange emailChange(@PathVariable String userid,
@@ -114,6 +147,13 @@ public class ProfileController {
      * @throws ResponseStatusException with 403 for another account
      * @throws com.firefighters.auth.AccountException mapped to 404 for an unknown account or 409 for an unconfirmed account
      */
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Email change cancelled, including when none was pending", content = @Content),
+        @ApiResponse(responseCode = "404", ref = "#/components/responses/AccountNotFound"),
+        @ApiResponse(responseCode = "409", description = "Account email is not confirmed",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+    })
     @DeleteMapping("/email-change")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Cancel a pending email change, including its codes and queued emails",
@@ -134,6 +174,9 @@ public class ProfileController {
      * @param exception rejected password check, optionally carrying attempt/lockout details
      * @return contextual {@link PasswordFailure} response
      */
+    @Hidden
+    @ApiResponse(responseCode = "400", description = "Current password rejected; the browser remains signed in",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = PasswordFailure.class)))
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<PasswordFailure> passwordError(AuthenticationException exception) {
         var failure = exception instanceof PasswordLoginException details ? details : null;

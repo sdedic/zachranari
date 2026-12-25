@@ -1,10 +1,17 @@
 package com.firefighters.auth.rest;
 
+import io.swagger.v3.oas.annotations.headers.Header;
+import java.util.Map;
+import com.firefighters.auth.ApiError;
 import com.firefighters.auth.Confirmation;
 import com.firefighters.auth.LoginState;
 import com.firefighters.auth.AccountManagement;
 import com.firefighters.auth.SessionAuthentication;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
@@ -45,6 +52,19 @@ public class AuthController {
      * @throws com.firefighters.auth.AccountException mapped to 400 for an unusable code,
      *     404 for a missing account, or 409 for conflicting account/address state
      */
+    @AuthenticationRequired
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "303", description = "Email verified; continue to the profile page",
+            headers = @Header(name = "Location", description = "Profile page after verification",
+                schema = @Schema(type = "string")), content = @Content),
+        @ApiResponse(responseCode = "400", description = "Invalid or expired confirmation code; malformed JSON or a missing body uses the framework error representation",
+            content = @Content(mediaType = "application/json", schema = @Schema(anyOf = {ApiError.class, Map.class}))),
+        @ApiResponse(responseCode = "404", description = "Current account no longer exists",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
+        @ApiResponse(responseCode = "409", description = "Account or email state prevents verification",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
+    })
     @PostMapping("/me/verify")
     @ResponseStatus(HttpStatus.SEE_OTHER)
     @Operation(summary = "Verify the current user's initial email or pending email change",
@@ -65,6 +85,9 @@ public class AuthController {
      * @param authentication current identity, or null for anonymous callers
      * @return session state and applicable account identifiers
      */
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Anonymous, pending, or authenticated session state", useReturnTypeSchema = true)
+    })
     @GetMapping("/me")
     @Operation(summary = "Check login or pending email confirmation",
         description = "Initializes the XSRF-TOKEN cookie. Returns only session state, username and user ID. Pending accounts obtain confirmation details from /users/{userid}/confirmations.")

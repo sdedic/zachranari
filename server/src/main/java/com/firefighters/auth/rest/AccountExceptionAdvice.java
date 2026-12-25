@@ -1,7 +1,12 @@
 package com.firefighters.auth.rest;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import com.firefighters.auth.ApiError;
 import com.firefighters.auth.AccountException;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,6 +30,15 @@ public class AccountExceptionAdvice {
      * @param exception persistence write failure
      * @return credential-free error response
      */
+    @Hidden
+    @ApiResponses({
+        @ApiResponse(responseCode = "400", description = "Invalid account input or confirmation code",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
+        @ApiResponse(responseCode = "404", ref = "#/components/responses/AccountNotFound"),
+        @ApiResponse(responseCode = "409", description = "Conflicting account or email state",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class))),
+        @ApiResponse(responseCode = "429", ref = "#/components/responses/ConfirmationCooldown")
+    })
     @ExceptionHandler(AccountException.class)
     public ResponseEntity<ApiError> accountError(AccountException exception) {
         var response = ResponseEntity.status(AccountErrorResponses.status(exception));
@@ -33,6 +47,9 @@ public class AccountExceptionAdvice {
         }
         return response.body(new ApiError(exception.getMessage(), exception.registration()));
     }
+    @Hidden
+    @ApiResponse(responseCode = "409", description = "Unable to save profile; email may already be in use",
+        content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))
     @ExceptionHandler({DataIntegrityViolationException.class, DbActionExecutionException.class})
     public ResponseEntity<ApiError> emailConflict(RuntimeException exception) {
         // The unique email constraint also protects simultaneous confirmations by different accounts.

@@ -1,10 +1,16 @@
 package com.firefighters.auth.rest;
 
+import java.util.Map;
+import com.firefighters.auth.ApiError;
 import com.firefighters.auth.Error;
 import com.firefighters.auth.ResetRequest;
 import com.firefighters.auth.AccountManagement;
 import com.firefighters.auth.AccountException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +31,10 @@ public class PasswordRecoveryController {
      * Anonymous access is allowed, but missing/invalid CSRF is rejected with 403.
      * @param userid account name, normalized by the service
      */
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "202", description = "Request accepted, including unknown/unverified accounts and active cooldowns", content = @Content)
+    })
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(summary = "Request a password recovery email",
@@ -38,6 +48,12 @@ public class PasswordRecoveryController {
      * @param request recovery code and raw replacement password
      * @throws com.firefighters.auth.AccountException mapped to 400 for an invalid password or unusable recovery attempt
      */
+    @ForbiddenResponse
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Password reset; log in with the new password", content = @Content),
+        @ApiResponse(responseCode = "400", description = "Invalid replacement password or unusable recovery code; malformed JSON or a missing body uses the framework error representation",
+            content = @Content(mediaType = "application/json", schema = @Schema(anyOf = {ApiError.class, Map.class})))
+    })
     @PostMapping("/reset")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Reset a password using a recovery code",

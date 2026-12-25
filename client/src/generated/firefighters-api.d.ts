@@ -157,10 +157,9 @@ export interface components {
       password?: string;
       passwordConfirmation?: string;
     };
-    Links: {
-      self?: string;
-      emailChange?: string;
-      confirmations?: string;
+    ApiError: {
+      message?: string;
+      registration?: components["schemas"]["RegistrationStatus"];
     };
     RegistrationStatus: {
       username?: string;
@@ -171,6 +170,18 @@ export interface components {
       resendAvailableAt?: string;
       /** Format: int64 */
       resendAfterSeconds?: number;
+    };
+    PasswordFailure: {
+      message?: string;
+      /** Format: int32 */
+      remainingAttempts?: number;
+      /** Format: date-time */
+      lockoutUntil?: string;
+    };
+    Links: {
+      self?: string;
+      emailChange?: string;
+      confirmations?: string;
     };
     UserProfile: {
       userId?: string;
@@ -230,7 +241,36 @@ export interface components {
       userId?: string;
     };
   };
-  responses: never;
+  responses: {
+    /** @description Sign in required */
+    AuthenticationRequired: {
+      content: {
+        "*/*": unknown;
+      };
+    };
+    /** @description Access denied by role or ownership checks, or missing/invalid CSRF token on mutations */
+    Forbidden: {
+      content: {
+        "*/*": unknown;
+      };
+    };
+    /** @description Account not found */
+    AccountNotFound: {
+      content: {
+        "application/json": components["schemas"]["ApiError"];
+      };
+    };
+    /** @description Confirmation resend cooldown is active */
+    ConfirmationCooldown: {
+      headers: {
+        /** @description Seconds until another code can be requested; present when cooldown metadata is available */
+        "Retry-After"?: number;
+      };
+      content: {
+        "application/json": components["schemas"]["ApiError"];
+      };
+    };
+  };
   parameters: never;
   requestBodies: never;
   headers: never;
@@ -251,12 +291,15 @@ export interface operations {
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Owner profile, including pending email state */
       200: {
         content: {
           "*/*": components["schemas"]["UserProfile"];
         };
       };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["AccountNotFound"];
     };
   };
   /**
@@ -275,10 +318,35 @@ export interface operations {
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Updated owner profile; email changes remain pending until verified */
       200: {
         content: {
           "*/*": components["schemas"]["UserProfile"];
+        };
+      };
+      /** @description Invalid fields (ApiError) or rejected current password (PasswordFailure); malformed JSON or a missing body uses the framework error representation */
+      400: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["AccountNotFound"];
+      /** @description Account state or email prevents the update */
+      409: {
+        content: {
+          "application/json": components["schemas"]["ApiError"];
+        };
+      };
+      /** @description Email confirmation resend cooldown is active */
+      429: {
+        headers: {
+          /** @description Seconds until another code can be requested; present when cooldown metadata is available */
+          "Retry-After"?: number;
+        };
+        content: {
+          "application/json": components["schemas"]["ApiError"];
         };
       };
     };
@@ -294,10 +362,11 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Accepted */
+      /** @description Request accepted, including unknown/unverified accounts and active cooldowns */
       202: {
         content: never;
       };
+      403: components["responses"]["Forbidden"];
     };
   };
   /**
@@ -316,10 +385,17 @@ export interface operations {
       };
     };
     responses: {
-      /** @description No Content */
+      /** @description Password reset; log in with the new password */
       204: {
         content: never;
       };
+      /** @description Invalid replacement password or unusable recovery code; malformed JSON or a missing body uses the framework error representation */
+      400: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      403: components["responses"]["Forbidden"];
     };
   };
   /**
@@ -333,12 +409,14 @@ export interface operations {
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Active confirmation metadata, newest first */
       200: {
         content: {
           "*/*": components["schemas"]["RegistrationStatus"][];
         };
       };
+      401: components["responses"]["AuthenticationRequired"];
+      404: components["responses"]["AccountNotFound"];
     };
   };
   /**
@@ -352,12 +430,22 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Created */
+      /** @description Confirmation queued; earlier unexpired codes remain valid */
       201: {
         content: {
           "*/*": components["schemas"]["RegistrationStatus"];
         };
       };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["AccountNotFound"];
+      /** @description No email confirmation is pending */
+      409: {
+        content: {
+          "application/json": components["schemas"]["ApiError"];
+        };
+      };
+      429: components["responses"]["ConfirmationCooldown"];
     };
   };
   /**
@@ -371,9 +459,26 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Created */
+      /** @description Pending account created; log in before verification */
       201: {
+        headers: {
+          /** @description Created user resource */
+          Location?: string;
+        };
         content: never;
+      };
+      /** @description Invalid username, password, or email; malformed JSON or a missing body uses the framework error representation */
+      400: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      403: components["responses"]["Forbidden"];
+      /** @description Username or email is already in use */
+      409: {
+        content: {
+          "application/json": components["schemas"]["ApiError"];
+        };
       };
     };
   };
@@ -388,9 +493,33 @@ export interface operations {
       };
     };
     responses: {
-      /** @description See Other */
+      /** @description Email verified; continue to the profile page */
       303: {
+        headers: {
+          /** @description Profile page after verification */
+          Location?: string;
+        };
         content: never;
+      };
+      /** @description Invalid or expired confirmation code; malformed JSON or a missing body uses the framework error representation */
+      400: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      /** @description Current account no longer exists */
+      404: {
+        content: {
+          "application/json": components["schemas"]["ApiError"];
+        };
+      };
+      /** @description Account or email state prevents verification */
+      409: {
+        content: {
+          "application/json": components["schemas"]["ApiError"];
+        };
       };
     };
   };
@@ -402,10 +531,18 @@ export interface operations {
       };
     };
     responses: {
-      /** @description OK */
+      /** @description Pending email change and latest confirmation metadata */
       200: {
         content: {
           "*/*": components["schemas"]["EmailChange"];
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      /** @description Account not found (ApiError), or no verified pending email change (framework error representation) */
+      404: {
+        content: {
+          "application/json": unknown;
         };
       };
     };
@@ -421,9 +558,18 @@ export interface operations {
       };
     };
     responses: {
-      /** @description No Content */
+      /** @description Email change cancelled, including when none was pending */
       204: {
         content: never;
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["AccountNotFound"];
+      /** @description Account email is not confirmed */
+      409: {
+        content: {
+          "application/json": components["schemas"]["ApiError"];
+        };
       };
     };
   };
@@ -444,7 +590,7 @@ export interface operations {
   /** List public game teasers without requiring a login */
   preview: {
     responses: {
-      /** @description OK */
+      /** @description Public game previews */
       200: {
         content: {
           "*/*": components["schemas"]["GamePreview"][];
@@ -458,7 +604,7 @@ export interface operations {
    */
   me: {
     responses: {
-      /** @description OK */
+      /** @description Anonymous, pending, or authenticated session state */
       200: {
         content: {
           "*/*": components["schemas"]["LoginState"];

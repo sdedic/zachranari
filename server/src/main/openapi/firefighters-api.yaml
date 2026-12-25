@@ -26,11 +26,17 @@ paths:
           type: string
       responses:
         "200":
-          description: OK
+          description: "Owner profile, including pending email state"
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/UserProfile"
+        "404":
+          $ref: "#/components/responses/AccountNotFound"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
     post:
       tags:
       - profile-controller
@@ -53,11 +59,46 @@ paths:
         required: true
       responses:
         "200":
-          description: OK
+          description: Updated owner profile; email changes remain pending until verified
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/UserProfile"
+        "400":
+          description: Invalid fields (ApiError) or rejected current password (PasswordFailure);
+            malformed JSON or a missing body uses the framework error representation
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: "#/components/schemas/ApiError"
+                - $ref: "#/components/schemas/PasswordFailure"
+                - {}
+        "404":
+          $ref: "#/components/responses/AccountNotFound"
+        "409":
+          description: Account state or email prevents the update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Email confirmation resend cooldown is active
+          headers:
+            Retry-After:
+              description: Seconds until another code can be requested; present when
+                cooldown metadata is available
+              style: simple
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
   /users/{userid}/password-recovery:
     post:
       tags:
@@ -75,7 +116,10 @@ paths:
           type: string
       responses:
         "202":
-          description: Accepted
+          description: "Request accepted, including unknown/unverified accounts and\
+            \ active cooldowns"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /users/{userid}/password-recovery/reset:
     post:
       tags:
@@ -100,7 +144,18 @@ paths:
         required: true
       responses:
         "204":
-          description: No Content
+          description: Password reset; log in with the new password
+        "400":
+          description: Invalid replacement password or unusable recovery code; malformed
+            JSON or a missing body uses the framework error representation
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: "#/components/schemas/ApiError"
+                - {}
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /users/{userid}/confirmations:
     get:
       tags:
@@ -118,13 +173,17 @@ paths:
           type: string
       responses:
         "200":
-          description: OK
+          description: "Active confirmation metadata, newest first"
           content:
             '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/RegistrationStatus"
+        "404":
+          $ref: "#/components/responses/AccountNotFound"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
     post:
       tags:
       - confirmation-controller
@@ -140,11 +199,25 @@ paths:
           type: string
       responses:
         "201":
-          description: Created
+          description: Confirmation queued; earlier unexpired codes remain valid
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/RegistrationStatus"
+        "404":
+          $ref: "#/components/responses/AccountNotFound"
+        "409":
+          description: No email confirmation is pending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          $ref: "#/components/responses/ConfirmationCooldown"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
   /auth/signup:
     post:
       tags:
@@ -161,7 +234,30 @@ paths:
         required: true
       responses:
         "201":
-          description: Created
+          description: Pending account created; log in before verification
+          headers:
+            Location:
+              description: Created user resource
+              style: simple
+              schema:
+                type: string
+        "400":
+          description: "Invalid username, password, or email; malformed JSON or a\
+            \ missing body uses the framework error representation"
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: "#/components/schemas/ApiError"
+                - {}
+        "409":
+          description: Username or email is already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /auth/me/verify:
     post:
       tags:
@@ -178,7 +274,38 @@ paths:
         required: true
       responses:
         "303":
-          description: See Other
+          description: Email verified; continue to the profile page
+          headers:
+            Location:
+              description: Profile page after verification
+              style: simple
+              schema:
+                type: string
+        "400":
+          description: Invalid or expired confirmation code; malformed JSON or a missing
+            body uses the framework error representation
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: "#/components/schemas/ApiError"
+                - {}
+        "404":
+          description: Current account no longer exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Account or email state prevents verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /users/{userid}/email-change:
     get:
       tags:
@@ -193,11 +320,24 @@ paths:
           type: string
       responses:
         "200":
-          description: OK
+          description: Pending email change and latest confirmation metadata
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/EmailChange"
+        "404":
+          description: "Account not found (ApiError), or no verified pending email\
+            \ change (framework error representation)"
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: "#/components/schemas/ApiError"
+                - {}
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
     delete:
       tags:
       - profile-controller
@@ -212,7 +352,19 @@ paths:
           type: string
       responses:
         "204":
-          description: No Content
+          description: "Email change cancelled, including when none was pending"
+        "404":
+          $ref: "#/components/responses/AccountNotFound"
+        "409":
+          description: Account email is not confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
   /public/info:
     get:
       tags:
@@ -235,7 +387,7 @@ paths:
       operationId: preview
       responses:
         "200":
-          description: OK
+          description: Public game previews
           content:
             '*/*':
               schema:
@@ -253,7 +405,7 @@ paths:
       operationId: me
       responses:
         "200":
-          description: OK
+          description: "Anonymous, pending, or authenticated session state"
           content:
             '*/*':
               schema:
@@ -344,15 +496,13 @@ components:
           type: string
         passwordConfirmation:
           type: string
-    Links:
+    ApiError:
       type: object
       properties:
-        self:
+        message:
           type: string
-        emailChange:
-          type: string
-        confirmations:
-          type: string
+        registration:
+          $ref: "#/components/schemas/RegistrationStatus"
     RegistrationStatus:
       type: object
       properties:
@@ -369,6 +519,26 @@ components:
         resendAfterSeconds:
           type: integer
           format: int64
+    PasswordFailure:
+      type: object
+      properties:
+        message:
+          type: string
+        remainingAttempts:
+          type: integer
+          format: int32
+        lockoutUntil:
+          type: string
+          format: date-time
+    Links:
+      type: object
+      properties:
+        self:
+          type: string
+        emailChange:
+          type: string
+        confirmations:
+          type: string
     UserProfile:
       type: object
       properties:
@@ -461,3 +631,32 @@ components:
           type: string
         userId:
           type: string
+  responses:
+    AuthenticationRequired:
+      description: Sign in required
+      content:
+        '*/*': {}
+    Forbidden:
+      description: "Access denied by role or ownership checks, or missing/invalid\
+        \ CSRF token on mutations"
+      content:
+        '*/*': {}
+    AccountNotFound:
+      description: Account not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+    ConfirmationCooldown:
+      description: Confirmation resend cooldown is active
+      headers:
+        Retry-After:
+          description: Seconds until another code can be requested; present when cooldown
+            metadata is available
+          schema:
+            type: integer
+            format: int32
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
