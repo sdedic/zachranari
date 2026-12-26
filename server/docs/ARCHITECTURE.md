@@ -16,7 +16,7 @@ Nested Enumerations must be `@Schema` annotated to appear as OpenAPI enumerated 
 - `/auth/me` a short status
 - `/users/{user}`: user profile; user profile actions. Collection of users.
 - `/games`: game creation and visible summaries, including `?phase=advertised`
-- `/games/options`, `/games/options/levels/{id}`: setup catalogs, defaults, and level options
+- `/games/options/defaults?mode={mode}&level={level}`: setup defaults for a mode, difficulty level, or combination
 - `/games/current`: redirect to the active owned game; never creates a game
 - `/games/{id}`: mandatory settings and slot summary; DELETE abandons the game
 - `/games/{id}/setup`: owner-only full configuration; versioned PUT replaces settings

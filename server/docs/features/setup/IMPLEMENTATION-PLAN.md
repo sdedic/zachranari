@@ -7,7 +7,7 @@
 
 - Update `REQ-01-GameSetup.md` and `ARCHITECTURE.md` to match `PRINCIPLES.md`: settings, `/games` endpoints, and lifecycle.
 - Document Basic/Advanced/Hero presets in `GAMEPLAY.md`; record the chosen default AI policy in `DESIGN.md`.
-- Write flat, nested, and catalog-based model examples, including JSON, specialist storage, and tradeoffs.
+- Describe the full configuration with shared base/summary settings, nested POJOs, short names, JSON, specialist storage, and tradeoffs.
 - Create three offline HTML mocks plus an index, covering General/Advanced tabs, existing-game choices, advertised summary, and errors.
 - Check examples against requirements; verify mock links, mobile layout, labels, and keyboard focus.
 
@@ -80,5 +80,6 @@
 
 - UI implementation may start after its API contracts stabilize.
 - Defer actual membership, AI replacement on joining, departures, running takeover, voting, AI behavior, board initialization, and gameplay.
+- With future game start, persist a read-only `effectiveOptions` snapshot of resolved options atomically with entering `running`; reuse `RuleOptions` and retain the snapshot for game history.
 - Reserve `/games/{id}/members`; defer its verbs and payloads.
 - Defer physical cleanup until retention requirements are chosen.

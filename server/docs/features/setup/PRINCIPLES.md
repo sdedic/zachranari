@@ -16,13 +16,13 @@
 - Enable specialists: Family default OFF; Regular default ON.
 - Randomized roles: default ON.
 - Extended configuration:
-  - Specialists: extensible stable-ID catalog; all eight [documented types](../../GAMEPLAY.md) enabled initially.
+  - Specialists: hardcoded definitions with stable short IDs; all eight [documented types](../../GAMEPLAY.md) available initially. Available-type selection remains configurable.
 - Players, firefighters, and specialist types remain separate concepts.
 - Owner occupies one human slot.
 
 - Game-mode bean: strategy object, option defaults, default difficulty.
 - Difficulty bean: option and limit defaults.
-- Game-options bean: nullable overrides, selected defaults, effective settings.
+- Reuse the same rule-options POJO for nullable overrides, mode/difficulty defaults, and computed effective settings; no separate game-options wrapper.
 - Configure modes and difficulties through Spring configuration.
 
 ## AI policies
@@ -64,8 +64,9 @@
 - Difficulty hot spots: default 0 in both modes.
 - Firefighter hot spots: Family 0; Regular 1–2 firefighters → 0, 3 → 2, 4–8 → 3.
 - Reserve hot spots: Family 0; Regular 6.
-- AP allowance: Family 4; Regular specialist catalog.
-- Specialist action costs and restrictions: specialist catalog defaults.
+- AP allowance: Family 4; Regular hardcoded specialist definition; retain the game-wide general AP override.
+- Specialist abilities, restricted non-savable AP, action costs/penalties, and restrictions are hardcoded, with no per-specialist options.
+- Possible configuration of general specialist AP, restricted AP counts, and extinguishing/demolition penalties is deferred; do not model those overrides now.
 - Lost saved AP on injury: ON in both modes.
 - Clear-sector cannon requirement: ON in both modes.
 - Mode defaults do not prohibit explicit option overrides.
@@ -73,6 +74,7 @@
 - Resolve settings: explicit override → difficulty defaults → mode defaults.
 - Override `null`: inherit; boolean/number: explicit value.
 - Mode/difficulty changes preserve explicit overrides; reset clears overrides.
+- Later, snapshot resolved options as server-managed `effectiveOptions` when the game starts; persist it atomically with entering `running` and use it thereafter instead of reapplying defaults. Reuse the rule-options POJO; no defaults revision field.
 - Keep rescue conditions and token-placement rules in strategies, not boolean options.
 
 ## Difficulty presets
@@ -105,8 +107,7 @@
 
 - Require confirmed authentication; mutations require ownership and CSRF.
 - Restrict full setup to its owner; expose advertised summaries to confirmed users.
-- `GET /games/options`: defaults, limits, specialists, policies, presets, rule descriptions.
-- `GET /games/options/levels/{id}`: level default options
+- `GET /games/options/defaults?mode={mode}&level={level}`: defaults for a mode, level, or combination.
 - `POST /games`: create in setup; `201`; summary body; `Location: /games/{id}`.
 - `GET /games/current`: `303` to active owned game; `404` if absent; no creation.
 - `GET /games`: visible summaries; support `?phase=advertised`; exclude others' private setups.
@@ -124,24 +125,24 @@
 ## Representations
 
 - Plain JSON; no links or envelopes.
-- Summary: `id`, `ownerId`, `name`, `phase`, `playerCount`, `configuredAiPlayerCount`, `aiPolicy`, `aiPlayerCount`, `availableUserSlots`, `firefighterCount`, `gameMode`, `difficulty`, `randomizedRoles`.
-- Setup: editable mandatory settings, `version`, `availableRoles`, `overrides`.
+- Base settings: `name`, `players`, configured `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles`; reuse one settings POJO in setup `core` and as the base of the REST summary.
+- Summary: base settings plus `id`, `ownerId`, `phase`, and `available`, all top-level. `players` is capacity; `aiCount` is configured AI. Omit current AI and any occupancy substructure; compute current AI and occupied/empty totals when needed.
+- Setup: `version`, `core`, and `options`; use only two option groups, `setup` and `gameplay`, with short fields such as `options.gameplay.treatment`. Setup options control initial placement/role selection; gameplay options control rules used during play.
+- POJOs may expose additional read-only computed fields; exclude these from persisted configuration and writable input.
 - Owner, phase, occupancy, and timestamps are server-managed.
-- Configured AI and current AI counts remain distinct.
-- `availableUserSlots` counts additional permitted humans, including AI replacement.
-- HTTP specialist representation: stable-ID array.
+- `aiCount` has one meaning everywhere: configured AI count/minimum. Do not store or return a separate current-AI count. For deferred `REPLACE` membership, derive current AI from actual assignments, not human count alone.
+- Top-level summary `available` counts additional permitted humans, including AI replacement.
+- Specialist selection: stable-ID array in `options.setup.roles`; the same JSON representation is proposed for storage. Short IDs: `generalist`, `medic`, `commander`, `thermal`, `foam`, `hazmat`, `rescue`, `driver`.
 
 ## Data and persistence
 
-- Alternative A: flat typed POJO; explicit rules; simple contracts; larger flat model.
-- Alternative B: nested typed configuration; general/crew/rule groups; strong typing; proposed baseline.
-- Alternative C: typed core and option catalog; keyed rules; flexible catalog; weaker typing.
-- Specialist storage: space-delimited IDs for A/B; permanent bit assignments for C.
+- Follow C's top-level separation of core settings and overrides; replace the earlier flat A and general/crew B proposals with typed nested option POJOs and catalog metadata. See the [revised design](DESIGN.md#revised-configuration-proposal).
+- Prefer short field names, shared base settings/summary fields, and nested POJOs for additional groups. Role-array storage replaces the previous string/bit-mask proposals, pending review.
 - Use Spring Data JDBC and additive Flyway migrations.
 - Game aggregate: UUID, owner, phase, timestamps, optimistic version.
 - Store versioned UTF-8 configuration JSON in H2 `BLOB` / PostgreSQL `BYTEA`.
 - Project mandatory attributes into queryable SQL columns.
-- Keep human/AI occupancy, assigned/empty slots, and available user slots queryable.
+- Store human occupancy, configured `aiCount`, and available user slots. Keep `available` searchable in an indexed SQL column for player discovery; compute current AI and occupied/empty totals instead of storing them.
 - Update JSON, projections, counts, and phase atomically.
 - Enforce one active owner with a checked nullable unique active-owner key.
 - Avoid per-specialist columns and database JSON-function dependencies.

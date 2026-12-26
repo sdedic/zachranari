@@ -21,7 +21,8 @@ Mandatory:
 Optional:
 - Present specialist types: for each of the eight types in [gameplay](../../GAMEPLAY.md) yes/no; all enabled initially; stable IDs
   - anticipate additional roles, do not hardcode in columns
-  - roleset stored as space-delimited IDs, or permanent bit assignments; HTTP representation is an array of stable IDs
+  - roleset represented as a stable-ID array in HTTP; the same JSON storage is proposed in [design](DESIGN.md#specialist-representation), replacing string/bit-mask alternatives
+  - specialist definitions and behavior are hardcoded, not configurable; possible general AP/restricted-AP/penalty settings are deferred
 
 - Rescue conditions follow the game-mode strategy
 - Hazardous material on/off
@@ -35,7 +36,7 @@ Option defaults, dependencies, and numeric limits follow [principles](PRINCIPLES
 
 ## Game config Persistence
 - Game configuration is represented as POJO. 
-- Human/AI occupancy, assigned/empty slots, and available user slots in a game must be available for DB query.
+- Store human occupancy, configured AI count, and searchable, indexed available user slots for player discovery. Compute current AI and occupied/empty totals on demand; total capacity is already a base setting.
 - Configuration is persisted as versioned UTF-8 JSON in H2 `BLOB` / PostgreSQL `BYTEA`; update it, projections, counts, and phase atomically with optimistic locking.
 - Mandatory attributes must be searchable by a DB query
 
