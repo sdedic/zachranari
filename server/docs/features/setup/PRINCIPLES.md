@@ -153,6 +153,7 @@
 - Mock A: compact panel; horizontal tabs; persistent action footer.
 - Mock B: mission briefing; tabs and prominent summary.
 - Mock C: command workspace; vertical tabs and settings cards.
+- Selected UI direction: Mock C within the existing client shell; retain A/B as reference alternatives.
 - Each mock: offline HTML; embedded CSS; system fonts; no external assets.
 - Cover both tabs, existing-game choices, advertised summary, AI policies, difficulty effects, and failures.
 - Include mobile layouts, labels, keyboard focus, and green/cream/amber styling.

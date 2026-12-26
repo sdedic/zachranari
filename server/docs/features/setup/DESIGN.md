@@ -294,6 +294,10 @@ Restart saves base defaults and clears rule overrides, restoring all available r
 
 The revised proposal combines C’s separation of core/overrides with typed nested groups and catalog metadata. It avoids catalog lookups merely to discover known fields’ Java types; adding a new scalar rule requires a POJO field, catalog metadata, and schema evolution. New specialists require code. Review role-array storage, AP fallback, and proposed specialist constraints before implementation. No API, migration, or gameplay code is changed in this step.
 
+## Setup UI direction
+
+Use [C — Command workspace](mocks/workspace/index.html) for implementation: the existing client shell, local General/Advanced navigation, settings cards, and live capacity summary. Keep [A — Compact panel](mocks/compact/index.html) and [B — Mission briefing](mocks/briefing/index.html) as reference alternatives, accessible through the [comparison index](mocks/index.html).
+
 ## Requirements follow-up
 
 The requirements retain their original structure with local corrections. The following topics need new sections or fuller specifications rather than small wording changes; the linked principles remain authoritative:
@@ -301,6 +305,6 @@ The requirements retain their original structure with local corrections. The fol
 - **AI capacity:** [policy formulas and occupancy invariants](PRINCIPLES.md#ai-policies) need a dedicated section distinguishing configured AI, current AI, and available human slots.
 - **Rules and difficulty:** [mode defaults and override semantics](PRINCIPLES.md#options-and-limits), [preset values](PRINCIPLES.md#difficulty-presets), and [mode strategies](PRINCIPLES.md#strategies) exceed the original optional-switch list.
 - **REST and representations:** the original document specifies only abandonment. Documenting all [endpoints, statuses, access rules](PRINCIPLES.md#rest), and [payload fields](PRINCIPLES.md#representations) requires a separate API contract section.
-- **Design mocks:** the original UI sketch does not cover the three offline mock variants, AI/difficulty feedback, failure states, or accessibility checks in the [UI principles](PRINCIPLES.md#ui); these need dedicated acceptance criteria.
+- **Design mocks:** review the [three offline concepts](mocks/index.html) and their [interaction checklist](mocks/README.md), covering AI/difficulty feedback, failure states, and accessibility from the [UI principles](PRINCIPLES.md#ui).
 
 Retention cleanup remains open. Setup-only editing and specialist uniqueness/sufficiency remain proposals; these edits do not resolve them.
