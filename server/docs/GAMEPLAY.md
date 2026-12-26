@@ -6,6 +6,22 @@ This reference summarizes the [Czech rulebook](https://www.ihrysko.sk/files/prod
 
 **Family mode** supplies the baseline rules. **Advanced mode** inherits them except where an explicit change is described. Specialist cards, vehicles, hazardous materials, and hot spots are advanced features. Detailed setup coordinates and the optional variants on page 11 are outside this reference.
 
+## Difficulty presets
+
+The application separates game mode from difficulty: `FAMILY` is family mode, while `REGULAR` is the rulebook's advanced mode. Difficulty is `BASIC` (default), `ADVANCED`, or `HERO`; application difficulty `ADVANCED` means the manual's middle difficulty, not the game mode. See rulebook page 7 and the agreed [setup principles](features/setup/PRINCIPLES.md#difficulty-presets).
+
+Regular-mode preparation uses these presets before explicit option overrides:
+
+| Difficulty | Initial explosions | Hazardous materials | Extra difficulty hot spots | Reserve hot spots |
+| --- | --- | --- | --- | --- |
+| `BASIC` | 3 | 3 | 0 | 6 |
+| `ADVANCED` | 3 | 4 | 3 | 6 |
+| `HERO` | 4 | 5 | 3 | 12 |
+
+Each initial explosion adds a hot spot. Add the difficulty hot spots above and a separate firefighter-count contribution: 1–2 firefighters → 0, 3 → 2, 4–8 → 3. Count firefighters, not human/AI players. Reserve hot spots are kept aside for later placement. For example, Regular Basic with five firefighters starts with 6 hot spots (3 from explosions + 3 from firefighter count), with 6 more in reserve.
+
+Family defaults disable hazardous materials and hot spots and set initial explosions and all hot-spot counts to zero. Disabled hazards/hot spots suppress their preparation effects. Explicit overrides take precedence over difficulty defaults, then mode defaults; mode/difficulty changes retain overrides, while reset clears them. The application allows 1–8 firefighters independently of player capacity; support for 7–8 firefighters extends the tabletop rules.
+
 ## Roles available
 
 In family mode, every firefighter has **4 action points (AP)** per turn and no specialization. In advanced mode, each firefighter receives a specialization, chosen or randomly assigned. A player may control multiple firefighters by agreement; each firefighter still takes its own turn. See rulebook pages 7 and 9.

@@ -9,7 +9,7 @@ Mandatory:
 - Name (optional). Default name = "Battle with Fire"
 - Number of players. Total humans plus AI; default 1, range 1-6; highest value configurable in Spring config
 - Configured AI players. Default 0. Min: 0. Max: Number of players - 1; distinct from current AI occupancy.
-- AI policy: `REPLACE`, `STRICT`, or `AUTOFILL`; default remains open. See [capacity rules](PRINCIPLES.md#ai-policies).
+- AI policy: `REPLACE`, `STRICT`, or `AUTOFILL` (default). See [capacity rules](PRINCIPLES.md#ai-policies).
 - Number of firefighters. Default 5, range 1-8; at least total player capacity.
 - Game mode (see [gameplay](../../GAMEPLAY.md))
   - Family (`FAMILY`, default)

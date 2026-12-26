@@ -16,7 +16,8 @@ The [setup requirements](REQ-01-GameSetup.md) follow the agreed [principles](PRI
 - A game-options bean holds nullable overrides, selected defaults, and effective settings. Resolve explicit override → difficulty default → mode default; preserve overrides on mode/difficulty changes and clear them on reset.
 - Use `FAMILY`/`REGULAR` modes and separate `BASIC`/`ADVANCED`/`HERO` difficulties. Strategies own rescue, token placement, injury destination, and fire resolution; options hold switches and numeric limits.
 - Keep configured AI count separate from current AI occupancy. Apply `REPLACE`, `STRICT`, or `AUTOFILL` calculations from the principles; capacity/policy changes must accommodate existing humans.
-- Default AI policy, retention cleanup, and the proposed setup-only editing/specialist constraints remain open as recorded in the principles.
+- Default AI policy is `AUTOFILL`: current AI fills capacity not occupied by humans, with configured AI as the minimum. With default capacity 1 and the owner occupying one human slot, current AI is 0; with capacity 4, one human, and configured AI 0, current AI is 3 and available user slots are 3.
+- Retention cleanup and the proposed setup-only editing/specialist constraints remain open as recorded in the principles.
 
 ## Game lifecycle
 
@@ -35,4 +36,4 @@ The requirements retain their original structure with local corrections. The fol
 - **REST and representations:** the original document specifies only abandonment. Documenting all [endpoints, statuses, access rules](PRINCIPLES.md#rest), and [payload fields](PRINCIPLES.md#representations) requires a separate API contract section.
 - **Design mocks:** the original UI sketch does not cover the three offline mock variants, AI/difficulty feedback, failure states, or accessibility checks in the [UI principles](PRINCIPLES.md#ui); these need dedicated acceptance criteria.
 
-Default AI policy and retention cleanup remain open. Setup-only editing and specialist uniqueness/sufficiency remain proposals; these edits do not resolve them.
+Retention cleanup remains open. Setup-only editing and specialist uniqueness/sufficiency remain proposals; these edits do not resolve them.

@@ -27,6 +27,7 @@
 
 ## AI policies
 
+- Default policy: `AUTOFILL`.
 - `P`: capacity; `H`: current humans; `C`: configured AI; `A`: current AI.
 - Enforce `1 <= H <= P`, `0 <= C <= P − 1`, and `H + A <= P`.
 - `REPLACE`: humans may replace AI; `0 <= A <= C`; initially `A = C`; available user slots: `P − H`.
@@ -157,7 +158,6 @@
 
 ## Open and deferred
 
-- Open: default AI policy; `STRICT` remains a proposal.
 - Open: retention timeout and physical-cleanup schedule.
 - Proposed baseline: setup-only editing; unique specialists; enough types for every firefighter when specialists are enabled.
 - Deferred: joining, member parameters, departures, AI replenishment, running-game replacement, voting, AI behavior, board initialization, gameplay.
