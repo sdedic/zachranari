@@ -1,73 +1,85 @@
 # Basic setup for a new game
 
+Agreed [principles](PRINCIPLES.md) supersede conflicting source requirements; see [design notes](DESIGN.md) for implementation details and follow-up topics.
+
 ## Game configuration
 
 Mandatory:
-- Owner. Account ID, fixed.
+- Owner. Authenticated account ID, fixed; occupies one human slot.
 - Name (optional). Default name = "Battle with Fire"
-- Number of players. Number, 1-6; highest value configurable in spring config
-- Number of AI players. Number. 0-6. Min: 0. Max: Number of players - 1
+- Number of players. Total humans plus AI; default 1, range 1-6; highest value configurable in Spring config
+- Configured AI players. Default 0. Min: 0. Max: Number of players - 1; distinct from current AI occupancy.
+- AI policy: `REPLACE`, `STRICT`, or `AUTOFILL`; default remains open. See [capacity rules](PRINCIPLES.md#ai-policies).
+- Number of firefighters. Default 5, range 1-8; at least total player capacity.
 - Game mode (see [gameplay](../../GAMEPLAY.md))
-  - Family
-  - Advanced
-- Hero mode yes/no (see [gameplay](../../GAMEPLAY.md))
-- Randomized roles yes/no: will randomly assign roles to available players
+  - Family (`FAMILY`, default)
+  - Regular (`REGULAR`)
+- Difficulty: `BASIC` (default), `ADVANCED`, or `HERO`; see [presets](PRINCIPLES.md#difficulty-presets).
+- Enable specialists: Family default OFF; Regular default ON.
+- Randomized roles yes/no (default ON): will randomly assign roles to available players
 
 Optional:
-- Present roles: for each of roles in [gameplay](../../GAMEPLAY.md) yes/no
+- Present specialist types: for each of the eight types in [gameplay](../../GAMEPLAY.md) yes/no; all enabled initially; stable IDs
   - anticipate additional roles, do not hardcode in columns
-  - roleset represented as space-delimtied string, or bitfield
+  - roleset stored as space-delimited IDs, or permanent bit assignments; HTTP representation is an array of stable IDs
 
-- Victim must reach ambulance
+- Rescue conditions follow the game-mode strategy
 - Hazardous material on/off
-- Loose points on injury on/off
-- Hot points on/off
-- Water cannon requires clear sector on/off
+- Lose saved AP on injury on/off (default ON)
+- Hot spots on/off
+- Water cannon requires clear sector on/off (default ON)
 - Changing specialization on/off
-- Remove fire/smoke on rescue token placement on/off
+- Rescue token placement follows the game-mode strategy
+
+Option defaults, dependencies, and numeric limits follow [principles](PRINCIPLES.md#options-and-limits). Nullable overrides inherit; explicit values override difficulty defaults, then mode defaults. Mode/difficulty changes preserve overrides; reset clears them.
 
 ## Game config Persistence
 - Game configuration is represented as POJO. 
-- Number of assigned and remaining player slots in a game must be available for DB query. 
-- Configuration is persisted as JSON object in blob field
+- Human/AI occupancy, assigned/empty slots, and available user slots in a game must be available for DB query.
+- Configuration is persisted as versioned UTF-8 JSON in H2 `BLOB` / PostgreSQL `BYTEA`; update it, projections, counts, and phase atomically with optimistic locking.
 - Mandatory attributes must be searchable by a DB query
 
 ## Game status
 Game can be in different phases:
 - setup: basic setup, the game is not advertised to other players 
-- members: other players can see the game, may join
+- advertised: confirmed users can see the game summary; joining is deferred
 - running: game started
 - terminated: the game ended. Terminal state.
-- abandoned: the owner, or all players except the owner left the game, or all players voted to abandon the game. Terminal state.
+- abandoned: the owner abandoned the game. Terminal state; departures and voting are deferred.
+
+Active phases are setup, advertised, and running. Terminal games cannot reopen; retained games remain readable with authorization.
 
 ## Abandoning a game
-- Use `DELETE /game/{gameId}` to abandon a game, subject to authentication and the abandonment rules above.
+- Use `DELETE /games/{id}` to abandon a game; require confirmed authentication, ownership, and CSRF.
 - Abandonment transitions the game to the terminal `abandoned` state; it does not physically delete the game or its stored data.
 - Repeating DELETE on an abandoned game leaves it abandoned. A game already in the terminal `terminated` state remains terminated.
-- Return `204 No Content` once the operation is complete.
+- Return `204 No Content` once the operation is complete; release active ownership atomically.
 
 ## Interactions
-A logged-in user may create a new game
-- at most one game per user can be created. 
+A confirmed user may create a new game; creation persists a private setup.
+- at most one active owned game per user; enforce this in the database.
 - with an existing game, the user may choose to 
   - continue, 
   - abandon 
-  - restart creation for owned games in setup mode
+  - restart creation for owned games in setup mode: save defaults, retaining ID and owner
 
 Within the game setup
 - Tabbed panel for setup 
 - General tab: basic settings
 - Advanced: optional settings
 - Abandon - cancels the game
-- Reset - will reset anything to defaults
+- Reset - restores local defaults until saved
 
-Confirm game creation:
-- game enters "members" phase
+Advertise saved setup:
+- validate settings, then transition setup → advertised; retract returns advertised → setup
 
-Members phase panel
+Advertised phase panel
 - stub only, summarizes game settings.
 - will be implemented later.
 
 ## Considerations
 - Game setup panels should anticipate embedding in the next phase (more tabs)
-  - Parameters could be changed
+  - Setup-only editing remains a proposed baseline; unique specialists and enough types for every firefighter when enabled are also proposals.
+- Preserve existing anonymous preview and pending-account authentication boundaries; full setup is owner-only.
+- Use protected `/web/games/...` routes and the plural `/games` API; the full [REST contract](PRINCIPLES.md#rest) and [representations](PRINCIPLES.md#representations) need a separate expansion (see [follow-up notes](DESIGN.md#requirements-follow-up)).
+- Retention timeout and physical cleanup remain open; membership, AI behavior, board initialization, and gameplay are deferred.

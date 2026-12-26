@@ -1,5 +1,5 @@
-# Peristence
-Spring JDBC and DAOs are used to fetch data from DB. 
+# Persistence
+Spring Data JDBC and DAOs are used to fetch data from DB. Use additive Flyway migrations compatible with H2 and PostgreSQL.
 
 ## REST rules
 Stateful objects in the game must be represented as resources. Examples:
@@ -15,8 +15,16 @@ Nested Enumerations must be `@Schema` annotated to appear as OpenAPI enumerated 
 - `/auth/login`, `/api/auth/logout`, `/api/auth/signup` main auth actions
 - `/auth/me` a short status
 - `/users/{user}`: user profile; user profile actions. Collection of users.
-- `/game/{gameId}`: representation of game, game collection, game actions
+- `/games`: game creation and visible summaries, including `?phase=advertised`
+- `/games/options`, `/games/options/levels/{id}`: setup catalogs, defaults, and level options
+- `/games/current`: redirect to the active owned game; never creates a game
+- `/games/{id}`: mandatory settings and slot summary; DELETE abandons the game
+- `/games/{id}/setup`: owner-only full configuration; versioned PUT replaces settings
+- `/games/{id}/advertise`: PUT advertises saved setup; DELETE retracts it
+- `/games/{id}/members`: reserved for deferred membership operations
 - '/acutator/*': spring actuator exposed. 
+
+Game representations use plain JSON without links or envelopes. Creation returns `201` with a summary and `Location`; current-game lookup returns `303` or `404`. Abandon/advertise/retract return `204` with the idempotency rules in the requirements. Invalid settings return `400`, ownership violations `403`, missing resources `404`, and stale writes, duplicate active ownership, or invalid transitions `409`.
 
 ## Mandatory structure
 - each feature goes to a separate folder
@@ -41,4 +49,6 @@ For each feature:
 - /auth/* contains endpoints and can be accessed by anonymous
 - /web/resources/* contains resources, can be accessed anonymously
 - /web/private/* contains resources that require an authenticated user
- 
+- `/web/games/...` contains protected game pages with a reusable phase shell and General/Advanced setup tabs.
+- Game APIs require confirmed authentication; mutations require ownership and CSRF. Full setup is owner-only; advertised summaries are visible to confirmed users. Retained games remain readable with authorization.
+- Preserve existing anonymous preview and pending-confirmation authentication boundaries.

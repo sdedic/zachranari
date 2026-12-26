@@ -3,14 +3,13 @@
 - Follow [principles](PRINCIPLES.md) and reconcile [requirements](REQ-01-GameSetup.md).
 - Deliver each milestone as a separate reviewable change.
 
-## 1. Requirements and design artifacts
+## 1. Finalize setup contracts and design examples
 
-- Align requirements and architecture with agreed settings, REST paths, and lifecycle.
-- Preserve existing local edits; document difficulty in the gameplay reference.
-- Resolve the default AI policy; defer retention cleanup.
-- Provide three data-model examples and tradeoffs.
-- Render three offline HTML mocks and an index.
-- Check requirement coverage, links, desktop/mobile layout, labels, focus, and failure states.
+- Update `REQ-01-GameSetup.md` and `ARCHITECTURE.md` to match `PRINCIPLES.md`: settings, `/games` endpoints, and lifecycle.
+- Document Basic/Advanced/Hero presets in `GAMEPLAY.md`; record the chosen default AI policy in `DESIGN.md`.
+- Write flat, nested, and catalog-based model examples, including JSON, specialist storage, and tradeoffs.
+- Create three offline HTML mocks plus an index, covering General/Advanced tabs, existing-game choices, advertised summary, and errors.
+- Check examples against requirements; verify mock links, mobile layout, labels, and keyboard focus.
 
 ## 2. Configuration model and validation
 

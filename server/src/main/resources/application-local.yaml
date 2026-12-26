@@ -23,3 +23,8 @@ springdoc:
       enabled: true
       cookie-name: XSRF-TOKEN
       header-name: X-XSRF-TOKEN
+
+logging:
+    level:
+      org.springframework.security.web.authentication.logout.LogoutFilter: DEBUG
+      org.springframework.security.web.csrf.CsrfFilter: DEBUG
