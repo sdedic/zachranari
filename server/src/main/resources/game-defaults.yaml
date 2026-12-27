@@ -16,7 +16,6 @@ firefighters:
             specialists: false
             switching: false
             treatment: false
-            escort: false
             vehicles: false
             transport: false
             cannon: false
@@ -39,7 +38,6 @@ firefighters:
             specialists: true
             switching: true
             treatment: true
-            escort: true
             vehicles: true
             transport: true
             cannon: true

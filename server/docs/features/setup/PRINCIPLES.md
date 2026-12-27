@@ -9,6 +9,7 @@
 - Owner: authenticated account; immutable.
 - Name: optional; default `Battle with Fire`.
 - Total player capacity: humans plus AI; default 1; configurable maximum, initially 6.
+- Actual human players: `GameSettings.humans`, including the owner; default 1; server-managed.
 - Configured AI count: default 0; range `0…capacity − 1`.
 - Firefighters: default 5; range 1–8; at least total player capacity.
 - Game mode: `FAMILY` or `REGULAR`; default `FAMILY`.
@@ -57,7 +58,7 @@
 - Maintain defaults for Family and Regular modes.
 - Specialists: Family OFF; Regular ON; available types configurable.
 - Specialist switching: Family OFF; Regular ON.
-- Victim treatment/escort: Family OFF; Regular ON; requires medic.
+- Victim treatment (including escorting treated victims): Family OFF; Regular ON; requires medic.
 - Vehicles, transport, and water cannon: Family OFF; Regular ON.
 - Hazardous materials: Family OFF; Regular ON; initial count 0 / 3.
 - Hot spots: Family OFF; Regular ON.
@@ -129,11 +130,11 @@
 ## Representations
 
 - Plain JSON; no links or envelopes.
-- Base settings: `name`, `players`, configured `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles`; use the immutable `GameSettings` record in setup `core` and project those same values into the flat REST summary. `GameConfig` is a record whose `RuleOptions` remains mutable; create replacement records for edits and copy options to isolate snapshots.
-- Summary: base settings plus `id`, `ownerId`, `phase`, and `available`, all top-level. `players` is capacity; `aiCount` is configured AI. Omit current AI and any occupancy substructure; compute current AI and occupied/empty totals when needed.
+- Base settings: `name`, `players`, actual `humans`, configured `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles`; use the immutable `GameSettings` record in setup `core` and project those same values into the flat REST summary. `GameConfig` is a record whose `RuleOptions` remains mutable; create replacement records for edits and copy options to isolate snapshots.
+- Summary: base settings plus `id`, `ownerId`, `phase`, and `available`, all top-level. `players` is capacity; `humans` is actual human occupancy; `aiCount` is configured AI. Omit current AI and any occupancy substructure; compute current AI and occupied/empty totals when needed.
 - Setup: `version`, `core`, and `options`; use only two option groups, `setup` and `gameplay`, with short fields such as `options.gameplay.treatment`. Setup options control initial placement/role selection; gameplay options control rules used during play.
 - POJOs may expose additional read-only computed fields; exclude these from persisted configuration and writable input.
-- Owner, phase, occupancy, and timestamps are server-managed.
+- Owner, phase, occupancy (including `core.humans`), and timestamps are server-managed. Future write endpoints obtain human counts from current server state.
 - `aiCount` has one meaning everywhere: configured AI count/minimum. Do not store or return a separate current-AI count. For deferred `REPLACE` membership, derive current AI from actual assignments, not human count alone.
 - Top-level summary `available` counts additional permitted humans, including AI replacement.
 - Specialist selection: stable-ID array in `options.setup.roles`; use the same JSON representation for later storage. Short IDs: `generalist`, `medic`, `commander`, `thermal`, `foam`, `hazmat`, `rescue`, `driver`.
@@ -146,7 +147,7 @@
 - Game aggregate: UUID, owner, phase, timestamps, optimistic version.
 - Store versioned UTF-8 configuration JSON in H2 `BLOB` / PostgreSQL `BYTEA`.
 - Project mandatory attributes into queryable SQL columns.
-- Store human occupancy, configured `aiCount`, and available user slots. Keep `available` searchable in an indexed SQL column for player discovery; compute current AI and occupied/empty totals instead of storing them.
+- Store human occupancy in `core.humans` and its synchronized aggregate column, configured `aiCount`, and available user slots. Keep `available` searchable in an indexed SQL column for player discovery; compute current AI and occupied/empty totals instead of storing them.
 - Update JSON, projections, counts, and phase atomically.
 - Enforce one active owner with a checked nullable unique active-owner key.
 - Avoid per-specialist columns and database JSON-function dependencies.

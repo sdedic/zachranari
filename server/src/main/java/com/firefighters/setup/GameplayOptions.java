@@ -5,7 +5,6 @@ public class GameplayOptions {
     private Boolean specialists;
     private Boolean switching;
     private Boolean treatment;
-    private Boolean escort;
     private Boolean vehicles;
     private Boolean transport;
     private Boolean cannon;
@@ -23,7 +22,6 @@ public class GameplayOptions {
         specialists = source.specialists;
         switching = source.switching;
         treatment = source.treatment;
-        escort = source.escort;
         vehicles = source.vehicles;
         transport = source.transport;
         cannon = source.cannon;
@@ -52,21 +50,12 @@ public class GameplayOptions {
         return this;
     }
 
-    /** Enable medic treatment. */
+    /** Enable medic treatment and escorting treated victims. */
     public Boolean getTreatment() { return treatment; }
 
     /** Sets treatment; null restores inheritance. */
     public GameplayOptions setTreatment(Boolean value) {
         treatment = value;
-        return this;
-    }
-
-    /** Allow escorting treated victims. */
-    public Boolean getEscort() { return escort; }
-
-    /** Sets escort; null restores inheritance. */
-    public GameplayOptions setEscort(Boolean value) {
-        escort = value;
         return this;
     }
 
@@ -148,7 +137,6 @@ public class GameplayOptions {
         if (source.specialists != null) setSpecialists(source.specialists);
         if (source.switching != null) setSwitching(source.switching);
         if (source.treatment != null) setTreatment(source.treatment);
-        if (source.escort != null) setEscort(source.escort);
         if (source.vehicles != null) setVehicles(source.vehicles);
         if (source.transport != null) setTransport(source.transport);
         if (source.cannon != null) setCannon(source.cannon);

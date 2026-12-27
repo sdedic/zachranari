@@ -97,7 +97,7 @@ Revealing a rescue token when entering its square costs no extra AP. Remove reve
 - Movement and ordinary extinguishing use orthogonal adjacency, never diagonals. Walls that are not destroyed and closed doors block adjacency. A firefighter can still act on the bordering wall or door itself.
 - A firefighter may carry only one victim. Any number of firefighters may occupy the same square.
 - Victims cannot be carried through fire. A treated victim cannot enter fire either; treatment does not confer fire protection.
-- Any firefighter can escort one treated victim, and can additionally carry one other victim at the normal carrying cost. A treated victim has no independent turn.
+- When victim treatment is enabled, any firefighter can escort one treated victim, and can additionally carry one other victim at the normal carrying cost. A treated victim has no independent turn.
 - A firefighter may carry only one hazardous-material token and cannot transport hazardous material together with a victim.
 - Medic and rescue-specialist extinguishing costs are 2 AP to remove smoke, 2 AP to reduce fire to smoke, and 4 AP to remove fire completely. Their modifier concerns ordinary extinguishing, not vehicle operation.
 - Ordinary extinguishing cannot target through a closed door or an undestroyed wall. The water cannon has its own targeting rules, but its splash also respects blocked adjacency.

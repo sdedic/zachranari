@@ -1,7 +1,7 @@
 package com.firefighters.setup;
 
 /**
- * Setup bounds supplied with the defaults catalog for later validation.
+ * Setup bounds used by {@link RuleOptionsResolver#validate(GameConfig)}.
  * @param maxPlayers configured maximum total human/AI capacity
  * @param minFirefighters minimum firefighter count
  * @param maxFirefighters maximum firefighter count

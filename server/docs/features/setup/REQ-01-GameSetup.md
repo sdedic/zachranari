@@ -8,6 +8,7 @@ Mandatory:
 - Owner. Authenticated account ID, fixed; occupies one human slot.
 - Name (optional). Default name = "Battle with Fire"
 - Number of players. Total humans plus AI; default 1, range 1-6; highest value configurable in Spring config
+- Actual human players (`humans`). Default 1, including the owner; server-managed.
 - Configured AI players. Default 0. Min: 0. Max: Number of players - 1; distinct from current AI occupancy.
 - AI policy: `REPLACE`, `STRICT`, or `AUTOFILL` (default). See [capacity rules](PRINCIPLES.md#ai-policies).
 - Number of firefighters. Default 5, range 1-8; at least total player capacity.

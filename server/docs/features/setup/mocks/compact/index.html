@@ -278,7 +278,7 @@ body.workspace .side { top: 24px; }
   const $ = id => document.getElementById(id);
   const roles = [['generalist','Generalist','5 AP · versatile'],['medic','Medic','4 AP · victim treatment'],['commander','Commander','4 + 2 command AP'],['thermal','Thermal','4 AP · distant reveals'],['foam','Foam','3 + 3 extinguishing AP'],['hazmat','Hazmat','4 AP · hazard disposal'],['rescue','Rescue','4 + 3 movement AP'],['driver','Driver','4 AP · vehicle specialist']];
   const rules = [
-    ['specialists','Specialists','Use specialist abilities.','bool'],['switching','Role switching','Change roles at the engine.','bool'],['treatment','Victim treatment','Requires specialists and Medic.','bool'],['escort','Victim escort','Escort treated victims.','bool'],['vehicles','Vehicles','Enable engine and ambulance.','bool'],['transport','Vehicle transport','Allow vehicle transport.','bool'],['cannon','Water cannon','Requires vehicles.','bool'],['clearSector','Clear cannon sector','No firefighters in target sector.','bool'],['hazards','Hazardous materials','Enable hazards and their effects.','bool'],['hotSpots','Hot spots','Enable markers and flare-ups.','bool'],['loseSavedAp','Lose saved AP on injury','Applies in both modes.','bool'],['ap','General-purpose AP','Leave blank to use mode or role AP.','number']
+    ['specialists','Specialists','Use specialist abilities.','bool'],['switching','Role switching','Change roles at the engine.','bool'],['treatment','Victim treatment','Treat and escort victims. Requires specialists and Medic.','bool'],['vehicles','Vehicles','Enable engine and ambulance.','bool'],['transport','Vehicle transport','Allow vehicle transport.','bool'],['cannon','Water cannon','Requires vehicles.','bool'],['clearSector','Clear cannon sector','No firefighters in target sector.','bool'],['hazards','Hazardous materials','Enable hazards and their effects.','bool'],['hotSpots','Hot spots','Enable markers and flare-ups.','bool'],['loseSavedAp','Lose saved AP on injury','Applies in both modes.','bool'],['ap','General-purpose AP','Leave blank to use mode or role AP.','number']
   ];
   const initialRules = [['hazardCount','Hazardous materials','Initial hazardous-material tokens.'],['explosions','Initial explosions','Each explosion also adds a hot spot.'],['hotspotCount','Additional hot spots','Defaults to difficulty plus firefighter count; explosion markers are separate.'],['reserveHotSpots','Reserve hot spots','Markers set aside for later play.']];
   const storageKey = 'firefighters-setup-mock-' + document.body.dataset.variant;
@@ -289,7 +289,7 @@ body.workspace .side { top: 24px; }
   function base(d=draft){
     const regular = d.mode==='REGULAR';
     const preset = ({FAMILY:[0,0,0,0],BASIC:[3,3,0,6],ADVANCED:[3,4,3,6],HERO:[4,5,3,12]})[d.difficulty];
-    return {specialists:regular,switching:regular,treatment:regular,escort:regular,vehicles:regular,transport:regular,cannon:regular,clearSector:true,hazards:regular,hotSpots:regular,loseSavedAp:true,ap:regular?'Role default':4,hazardCount:preset[1],explosions:preset[0],hotspotCount:d.difficulty==='FAMILY'?0:preset[2]+(regular?(d.firefighters<=2?0:d.firefighters===3?2:3):0),reserveHotSpots:preset[3]};
+    return {specialists:regular,switching:regular,treatment:regular,vehicles:regular,transport:regular,cannon:regular,clearSector:true,hazards:regular,hotSpots:regular,loseSavedAp:true,ap:regular?'Role default':4,hazardCount:preset[1],explosions:preset[0],hotspotCount:d.difficulty==='FAMILY'?0:preset[2]+(regular?(d.firefighters<=2?0:d.firefighters===3?2:3):0),reserveHotSpots:preset[3]};
   }
   const effective = (d=draft) => ({...base(d),...d.overrides});
   const isDirty = () => JSON.stringify(draft)!==JSON.stringify(saved || defaults());
@@ -379,8 +379,7 @@ body.workspace .side { top: 24px; }
     if(e.specialists&&draft.roles.length<draft.firefighters)add('roles',`Select at least ${draft.firefighters} specialist types, or turn specialists off.`);
     for(const [key,value] of Object.entries(draft.overrides)){if(typeof value==='number'&&(!Number.isInteger(value)||value<0))add(key,'Enter a whole number of 0 or greater, or leave blank to inherit.');}
     if(e.specialists&&e.switching&&draft.roles.length===0)add('switching','Select available roles before enabling switching.');
-    if((e.treatment||e.escort)&&(!e.specialists||!draft.roles.includes('medic')))add('treatment','Enable specialists and select Medic, or turn treatment and escort off.');
-    if(e.escort&&!e.treatment)add('escort','Enable victim treatment before enabling escort.');
+    if(e.treatment&&(!e.specialists||!draft.roles.includes('medic')))add('treatment','Enable specialists and select Medic, or turn treatment off.');
     if((e.cannon||e.transport)&&!e.vehicles)add('vehicles','Enable vehicles, or turn cannon and transport off.');
     if(errors.length){
       errors.forEach(([key,text])=>{const input=$(key)||$('rule-'+key),err=$('error-'+key);if(input)input.setAttribute('aria-invalid','true');if(err){err.hidden=false;err.textContent=text;}});

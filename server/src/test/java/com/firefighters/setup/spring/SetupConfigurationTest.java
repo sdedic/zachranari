@@ -253,7 +253,7 @@ class SetupConfigurationTest {
     }
 
     private static GameSettings settingsFor(GameMode mode, Difficulty difficulty, int firefighters) {
-        return new GameSettings("Battle with Fire", 1, 0, AiPolicy.AUTOFILL, firefighters, mode, difficulty, true);
+        return new GameSettings("Battle with Fire", 1, 1, 0, AiPolicy.AUTOFILL, firefighters, mode, difficulty, true);
     }
 
     private static void assertPreset(SetupDefaults defaults, Difficulty difficulty, int explosions,

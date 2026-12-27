@@ -53,13 +53,15 @@ class RuleOptionsTest {
     @Test
     void jsonRetainsInheritanceAndExplicitLeavesWithOnlyTwoOptionGroups() {
         var config = json.readValue("""
-            {"version":7,"core":{"name":"Battle with Fire","players":4,"aiCount":1,
+            {"version":7,"core":{"name":"Battle with Fire","players":4,"humans":2,"aiCount":1,
              "aiPolicy":"AUTOFILL","firefighters":5,"mode":"REGULAR","difficulty":"ADVANCED","randomRoles":true},
              "options":{"setup":{"roles":[],"explosions":0,"hotspotCount":0},"gameplay":{"hazards":false,"ap":null}}}
             """, GameConfig.class);
         var encoded = json.readTree(json.writeValueAsString(config));
         assertThat(encoded.path("version").asLong()).isEqualTo(7);
         assertThat(encoded.path("core").path("aiCount").asInt()).isEqualTo(1);
+        assertThat(config.core().humans()).isEqualTo(2);
+        assertThat(encoded.path("core").path("humans").asInt()).isEqualTo(2);
         assertThat(encoded.path("options").size()).isEqualTo(2);
         assertThat(encoded.path("options").path("setup").path("roles").isArray()).isTrue();
         assertThat(config.options().getSetup().getRoles()).isEmpty();
@@ -90,6 +92,7 @@ class RuleOptionsTest {
         var core = config.core();
         assertThat(core.name()).isEqualTo("Battle with Fire");
         assertThat(core.players()).isEqualTo(1);
+        assertThat(core.humans()).isEqualTo(1);
         assertThat(core.aiCount()).isZero();
         assertThat(core.aiPolicy()).isEqualTo(AiPolicy.AUTOFILL);
         assertThat(core.firefighters()).isEqualTo(5);
@@ -104,16 +107,19 @@ class RuleOptionsTest {
     }
 
     @Test
-    void recordSettingsRoundTripWithoutChangingJsonFields() {
-        var core = new GameSettings("Custom game", 4, 1, AiPolicy.STRICT, 6,
+    void recordSettingsRoundTripIncludesActualHumans() {
+        var core = new GameSettings("Custom game", 4, 2, 1, AiPolicy.STRICT, 6,
             GameMode.REGULAR, Difficulty.HERO, false);
         var config = new GameConfig(7L, core, new RuleOptions());
         var encoded = json.readTree(json.writeValueAsString(config));
         assertThat(encoded.size()).isEqualTo(3);
-        assertThat(encoded.path("core").size()).isEqualTo(8);
+        assertThat(encoded.path("core").size()).isEqualTo(9);
+        assertThat(encoded.path("core").path("players").asInt()).isEqualTo(4);
+        assertThat(encoded.path("core").path("humans").asInt()).isEqualTo(2);
         var restored = json.readValue(encoded.toString(), GameConfig.class);
         assertThat(restored.version()).isEqualTo(7L);
         assertThat(restored.core()).isEqualTo(core);
+        assertThat(restored.core().humans()).isEqualTo(2);
         assertThat(restored.core().randomRoles()).isFalse();
         restored.options().getGameplay().setHazards(false);
         assertThat(restored.options().getGameplay().getHazards()).isFalse();
