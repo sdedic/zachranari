@@ -1,7 +1,7 @@
 # Game setup design
 
 - Scope: configure, validate, save, advertise, retract, and abandon an owned game.
-- Status: configuration, defaults, specialist catalog, resolution, capacity, and validation implemented; persistence, REST, and setup UI planned.
+- Status: configuration, defaults, specialist catalog, resolution, capacity, and validation and persistence implemented; REST and setup UI planned.
 - Sources: [principles](PRINCIPLES.md), [requirements](REQ-01-GameSetup.md), [delivery plan](IMPLEMENTATION-PLAN.md), [gameplay defaults](../../GAMEPLAY.md#difficulty-presets).
 
 ## Revised configuration proposal
@@ -94,16 +94,17 @@
 - Startup checks: nonempty catalog; IDs begin with a lowercase letter, followed by lowercase letters/digits/hyphens; positive general AP/multiplier; nonnegative bonus AP/costs.
 - New abilities require code. Bonus-AP uses, treatment, commander exceptions, and driver rerolls stay hardcoded; no declarative ability sets or per-specialist SQL columns.
 
-## Persistence and lifecycle (planned)
+## Persistence and lifecycle
 
-- JDBC aggregate: UUID, immutable account owner, phase, UTC timestamps, optimistic version, nullable unique `activeOwnerId`, configuration, projected settings/counts.
+- Implemented: `game.dao.Game` / `GameRepository`, vendor-specific V7 SQL migrations, binary converters, and before-convert projection callback. UUIDs use canonical text; ownership references the existing immutable account username with delete cascade.
+- SQL phases use uppercase enum names. `Game.settings` embeds the queryable base columns; `config` remains authoritative. Callback validates and copies options, derives projections/active ownership, preserves owner/creation time, and stamps updates. Row version supplies optimistic locking.
 - Storage: `{schema: 1, configuration: {core, options}}` as UTF-8 bytes; H2 `BLOB`, PostgreSQL `BYTEA`. Storage schema version is separate from optimistic HTTP version.
 - Project all base settings, effective `specialists`, and human availability into SQL. Index `(phase, available)` for discovery; avoid database JSON functions.
 - JSON authoritative for editable configuration; synchronize `core.humans` with aggregate occupancy. Lifecycle remains in columns; never trust client occupancy.
 - Version-checked writes validate/recalculate and atomically update JSON, projections, counts, phase, and ownership.
 - Active phases: `setup`, `advertised`, `running`; terminal: `terminated`, `abandoned`. Checked `activeOwnerId` equals owner while active, null when terminal; one active owned game per account.
-- Creation saves private setup; advertising validates saved setup; retract returns to setup. Abandon retains history/releases ownership; repeated terminal deletion preserves state. Terminal games cannot reopen.
-- Restart saves defaults while retaining ID/owner; reset is local until saved.
+- Planned workflow: creation saves private setup; advertising validates saved setup; retract returns to setup. Abandon retains history/releases ownership; repeated terminal deletion preserves state. Terminal games cannot reopen.
+- Planned workflow: restart saves defaults while retaining ID/owner; reset is local until saved.
 - Setup resolves against current application defaults; no defaults revision field. At future game start, atomically persist read-only `effectiveOptions: RuleOptions` with `running`; retain overrides separately and use the snapshot thereafter, including history.
 - Exclude HTTP version, computed previews/current AI, strategies, and runtime beans from stored configuration. Use additive H2/PostgreSQL-compatible migrations.
 

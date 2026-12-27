@@ -24,6 +24,8 @@
 
 ## 3. Persistence
 
+- Status: implemented; [M3 delivery notes](PLAN-M3-STEPS.md). Focused tests cover full data round-trips and key persistence constraints.
+
 - Add Flyway migrations, JDBC mappings, JSON conversion, SQL projections, and count invariants.
 - Enforce one active owned game and optimistic locking.
 - Test H2/PostgreSQL fresh and upgrade migrations.

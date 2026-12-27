@@ -26,7 +26,7 @@ class AccountDeletionMigrationTest {
     private static void verifyCascade(String url, String user, String password) throws Exception {
         try (var connection = DriverManager.getConnection(url, user, password);
              var sql = connection.createStatement()) {
-            Flyway.configure().dataSource(url, user, password).target("5").load().migrate();
+            Flyway.configure().locations("classpath:db/migration", "classpath:db/vendor/h2").dataSource(url, user, password).target("5").load().migrate();
             for (String username : List.of("removed", "retained")) {
                 sql.executeUpdate("INSERT INTO accounts (username, password_hash) VALUES ('" + username + "', 'hash')");
                 sql.executeUpdate("INSERT INTO account_profiles (username, title) VALUES ('" + username + "', 'Captain')");
@@ -52,9 +52,9 @@ class AccountDeletionMigrationTest {
             var before = new ArrayList<List<Map<String, Object>>>();
             for (String table : tables) before.add(rows(connection, table));
 
-            var flyway = Flyway.configure().dataSource(url, user, password).load();
-            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
-            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
+            var flyway = Flyway.configure().locations("classpath:db/migration", "classpath:db/vendor/h2").dataSource(url, user, password).load();
+            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
+            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
             for (int i = 0; i < tables.size(); i++) {
                 assertThat(rows(connection, tables.get(i))).containsExactlyInAnyOrderElementsOf(before.get(i));
             }

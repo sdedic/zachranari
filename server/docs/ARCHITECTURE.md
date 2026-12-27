@@ -1,5 +1,5 @@
 # Persistence
-Spring Data JDBC and DAOs are used to fetch data from DB. Use additive Flyway migrations compatible with H2 and PostgreSQL.
+Spring Data JDBC and DAOs are used to fetch data from DB. Use additive Flyway migrations compatible with H2 and PostgreSQL. Shared migrations live in `db/migration`; database-specific SQL lives in `db/vendor/{vendor}`, selected through `spring.flyway.locations`. V6 remains Java pending the backlog rework.
 
 ## Configuration
 
@@ -15,6 +15,13 @@ Spring Data JDBC and DAOs are used to fetch data from DB. Use additive Flyway mi
 - `firefighter.gameplay.default-ap` in `game-defaults.yaml` configures the AP fallback when specialists are disabled and merged AP remains unset (shipped as 4).
 - `RuleOptionsResolver.resolve(GameConfig)` returns independent mutable effective options with precedence user override → difficulty → mode. It resolves unset contextual hot spots and AP without changing saved overrides or shared defaults; disabled features retain their counts. `validate(GameConfig)` on the same service returns immutable field-path/error-code violations for configured limits, capacity compatibility, specialist selection, nonnegative numbers, and enabled-option dependencies without changing overrides or defaults.
 - `RuleOptionsResolver.capacity(GameSettings)` computes setup AI occupancy, occupied/empty slots, and human availability as a `PlayerCapacity` record. It preserves configured AI and rejects counts that cannot fit existing humans. REPLACE starts with configured AI; membership after replacements/departures must use actual assignments. The result is a runtime calculation, separate from persisted settings and the flat REST summary.
+
+## Game persistence
+
+- `game.dao.Game` stores versioned configuration bytes plus embedded base-setting projections, effective specialist enablement, and human availability. `GameRepository` supports active-owner lookup and phase/availability discovery.
+- V7 adds `games`: checked unique active ownership, capacity/availability invariants, account-delete cascade, and `(phase, available)` index; configuration is H2 BLOB / PostgreSQL BYTEA.
+- `game.spring.GamePersistenceCallback` validates and rebuilds projections before each transactional repository save; owner and creation time remain fixed. `GamePersistenceConfiguration` registers dialect-aware binary conversions through `game.impl.GameConfigStorage`.
+- JSON storage schema and optimistic row version are separate. Do not persist resolved defaults, HTTP version, or computed current AI. Workflow authorization and phase transitions remain for later milestones.
 
 ## REST rules
 Stateful objects in the game must be represented as resources. Examples:

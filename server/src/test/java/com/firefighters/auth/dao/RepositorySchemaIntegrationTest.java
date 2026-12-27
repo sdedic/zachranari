@@ -22,7 +22,7 @@ class RepositorySchemaIntegrationTest {
 
     @DynamicPropertySource
     static void seedDatabase(DynamicPropertyRegistry properties) throws Exception {
-        Flyway.configure().dataSource(URL, "sa", "").load().migrate();
+        Flyway.configure().locations("classpath:db/migration", "classpath:db/vendor/h2").dataSource(URL, "sa", "").load().migrate();
         // Omit version columns to verify the schema defaults work with mapped repositories.
         try (var connection = DriverManager.getConnection(URL, "sa", ""); var sql = connection.createStatement()) {
             sql.executeUpdate("INSERT INTO accounts (username, password_hash, email, email_verified, proposed_email, email_confirmation_attempts) VALUES ('seeded_account', 'existing-hash', 'existing@example.test', FALSE, 'existing@example.test', 2)");
