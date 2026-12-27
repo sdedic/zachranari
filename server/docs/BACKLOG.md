@@ -11,3 +11,9 @@ Consider separating the API into:
 - `POST /users/{userid}/password-change` to change the password.
 
 Review the resource and method design before implementation. Preserve owner checks, confirmed-account and CSRF requirements, email confirmation and cooldown behavior, and session revocation after password changes. Update the client, integration tests, API documentation, OpenAPI snapshot, and generated client types together.
+
+## Reconcile architecture route documentation
+
+- Normalize auth routes in `ARCHITECTURE.md` to `/auth/login`, `/auth/logout`, and `/auth/signup`; correct `/actuator/*`.
+- Label planned `/games/...` resources separately from implemented endpoints; retain their future authentication requirements.
+- Verify documented routes against controllers, security configuration, and exported OpenAPI.

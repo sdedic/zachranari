@@ -331,15 +331,23 @@ class SetupOptionResolverTest {
     }
 
     @Test
-    void validatesEveryDefaultModeDifficultyAndPolicyCombination() {
+    void validatesFullCapacityAcrossModesPresetsPoliciesAndFirefighterCounts() {
         context.run(app -> {
             var resolver = app.getBean(RuleOptionsResolver.class);
             assertThat(resolver.validate(new GameConfig())).isEmpty();
             for (var mode : GameMode.values()) {
                 for (var difficulty : Difficulty.values()) {
                     for (var policy : AiPolicy.values()) {
-                        var core = new GameSettings("Game", 4, 2, 1, policy, 5, mode, difficulty, true);
-                        assertThat(resolver.validate(new GameConfig(null, core, null))).isEmpty();
+                        for (int firefighters = 1; firefighters <= 8; firefighters++) {
+                            int players = Math.min(firefighters, 6);
+                            var core = new GameSettings("Game", players, 1, players - 1, policy,
+                                firefighters, mode, difficulty, true);
+                            assertThat(resolver.validate(new GameConfig(null, core, null)))
+                                .as("%s / %s / %s / %s firefighters", mode, difficulty, policy, firefighters)
+                                .isEmpty();
+                            assertThat(resolver.capacity(core)).isEqualTo(new PlayerCapacity(
+                                players - 1, players, 0, policy == AiPolicy.REPLACE ? players - 1 : 0));
+                        }
                     }
                 }
             }

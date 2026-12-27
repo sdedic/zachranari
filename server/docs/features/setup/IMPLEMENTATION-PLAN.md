@@ -13,6 +13,8 @@
 
 ## 2. Configuration model and validation
 
+- Status: complete; [M2 steps and verification](PLAN-M2-STEPS.md).
+
 - Implement typed setup, defaults, enums, and specialist catalog.
 - Implement nullable rule overrides and difficulty presets.
 - Implement `REPLACE`, `STRICT`, and `AUTOFILL` capacity calculations.
