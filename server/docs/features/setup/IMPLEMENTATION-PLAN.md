@@ -33,6 +33,8 @@
 
 ## 4. Create and retrieve API
 
+- Status: planned; [M4 steps and agreed contracts](PLAN-M4-STEPS.md). Q1–Q4 settled.
+
 - Implement setup options, creation, current-game redirect, summary, and full setup.
 - Add public facade, REST controllers/advice, security, and OpenAPI contracts.
 - Test `201` creation, `303` Location without redirect following, absent-current `404`, and side-effect-free reads.
@@ -83,7 +85,7 @@
 ## Boundaries
 
 - UI implementation may start after its API contracts stabilize.
-- Defer actual membership, AI replacement on joining, departures, running takeover, voting, AI behavior, board initialization, and gameplay.
+- Defer actual membership, AI replacement on joining, departures, running takeover, voting, AI behavior, board initialization, and gameplay. Future player-record creation happens on advertisement; it is outside M4.
 - With future game start, persist a read-only `effectiveOptions` snapshot of resolved options atomically with entering `running`; reuse `RuleOptions` and retain the snapshot for game history.
 - Reserve `/games/{id}/members`; defer its verbs and payloads.
 - Defer physical cleanup until retention requirements are chosen.

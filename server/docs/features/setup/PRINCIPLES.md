@@ -34,7 +34,7 @@
 - Enforce `1 <= H <= P`, `0 <= C <= P − 1`, and `H + A <= P`.
 - `REPLACE`: humans may replace AI; `0 <= A <= C`; initially `A = C`; available user slots: `P − H`.
 - `STRICT`: `A = C`; available user slots: `P − H − C`.
-- `AUTOFILL`: `A = P − H`, minimum `C`; available user slots: `P − H − C`.
+- `AUTOFILL`: `A = P − H`, minimum `C`; available user slots: `P − H − C`. Confirmed decision: retain `aiCount` as the minimum; do not ignore it for AUTOFILL.
 - Available user slots include replaceable AI slots.
 - Capacity and policy changes must accommodate existing humans.
 - Membership and occupancy updates must be atomic.
@@ -99,7 +99,7 @@
 - Terminal phases: `terminated`, `abandoned`.
 - One active owned game per user.
 - Creation persists a private `setup` game.
-- Advertise: validate saved setup; `setup → advertised`.
+- Advertise: validate saved setup; `setup → advertised`. Player records will be created at this point when player persistence is implemented; that work remains deferred.
 - Retract: `advertised → setup`.
 - Abandon: retain data; enter `abandoned`; release active ownership atomically.
 - Repeated abandonment preserves terminal state, including `terminated`.
@@ -112,8 +112,8 @@
 
 - Require confirmed authentication; mutations require ownership and CSRF.
 - Restrict full setup to its owner; expose advertised summaries to confirmed users.
-- `GET /games/options/defaults?mode={mode}&level={level}`: defaults for a mode, level, or combination.
-- `POST /games`: create in setup; `201`; summary body; `Location: /games/{id}`.
+- `GET /games/options/defaults?mode={mode}&level={level}`: `mode` required; `level` optional, defaulting to that mode's configured difficulty. Return defaults for the selected combination; missing/invalid mode or invalid level returns `400`.
+- `POST /games`: empty body uses defaults; optional `GameSettings` body supplies initial base settings. Server initializes human occupancy to one and rule overrides to empty. Create in setup; `201`; summary body; `Location: /games/{id}`.
 - `GET /games/current`: `303` to active owned game; `404` if absent; no creation.
 - `GET /games`: visible summaries; support `?phase=advertised`; exclude others' private setups.
 - `GET /games/{id}`: mandatory settings and current slot summary.
@@ -132,7 +132,8 @@
 - Plain JSON; no links or envelopes.
 - Base settings: `name`, `players`, actual `humans`, configured `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles`; use the immutable `GameSettings` record in setup `core` and project those same values into the flat REST summary. `GameConfig` is a record whose `RuleOptions` remains mutable; create replacement records for edits and copy options to isolate snapshots.
 - Summary: base settings plus `id`, `ownerId`, `phase`, and `available`, all top-level. `players` is capacity; `humans` is actual human occupancy; `aiCount` is configured AI. Omit current AI and any occupancy substructure; compute current AI and occupied/empty totals when needed.
-- Setup: `version`, `core`, and `options`; use only two option groups, `setup` and `gameplay`, with short fields such as `options.gameplay.treatment`. Setup options control initial placement/role selection; gameplay options control rules used during play.
+- M4 decision: `GameConfig` contains only `core` and `options`. Compose a separate setup response with the aggregate row version as the single concurrency source; persisted configuration stays unchanged.
+- Setup JSON: `version`, `core`, and `options`; use only two option groups, `setup` and `gameplay`, with short fields such as `options.gameplay.treatment`. Setup options control initial placement/role selection; gameplay options control rules used during play.
 - POJOs may expose additional read-only computed fields; exclude these from persisted configuration and writable input.
 - Owner, phase, occupancy (including `core.humans`), and timestamps are server-managed. Future write endpoints obtain human counts from current server state.
 - `aiCount` has one meaning everywhere: configured AI count/minimum. Do not store or return a separate current-AI count. For deferred `REPLACE` membership, derive current AI from actual assignments, not human count alone.

@@ -9,7 +9,8 @@
 | Type | Function / shape |
 | --- | --- |
 | `GameSettings` record | `name`, `players`, `humans`, `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles` |
-| `GameConfig` record | HTTP `version`, `core: GameSettings`, `options: RuleOptions` |
+| `GameConfig` record (M4 target) | Configuration only: `core: GameSettings`, `options: RuleOptions`; remove current transport `version` |
+| Setup response (M4) | Compose `Game.version` with configuration; JSON remains `{version, core, options}` |
 | `RuleOptions` | Mutable `setup: SetupOptions` and `gameplay: GameplayOptions` |
 | `SetupOptions` | Nullable `roles: List<String>`; Integer `hazardCount`, `explosions`, `hotspotCount`, `reserveHotSpots` |
 | `GameplayOptions` | Nullable Boolean `specialists`, `switching`, `treatment`, `vehicles`, `transport`, `cannon`, `clearSector`, `hazards`, `hotSpots`, `loseSavedAp`; Integer `ap` |
@@ -20,12 +21,14 @@
 - Missing/null core and option groups normalize to defaults/empty groups. Supplied JSON `core` requires its primitive fields; Java no-argument defaults do not fill partial JSON.
 - Null leaves inherit; false, zero, and empty roles are explicit. Role lists are copied on input but mutable through getters.
 - Reuse `RuleOptions` for overrides, defaults, and effective values. `mergeFrom` overlays non-null leaves; copy constructors isolate mutable groups/lists.
+- Planned creation: empty request body uses defaults; an optional `GameSettings` body supplies initial base settings. Human occupancy stays server-managed; rule overrides start empty.
 - Planned HTTP: plain JSON, flat summary, owner-only full setup. Reject writes to server-managed/computed properties; obtain `humans` from server state. Optional computed `effective` is read-only and not persisted.
 
 ## Resolution and defaults
 
 - `RuleOptionsResolver` owns `resolve(GameConfig)`, `capacity(GameSettings)`, and `validate(GameConfig)`; implementation: `setup.impl.SetupOptionResolver`.
 - `resolve`: user override → difficulty → mode → contextual fallback; return independent mutable options without changing saved overrides/defaults.
+- Defaults endpoint requires `mode`; optional `level` falls back to the mode's configured default difficulty. Return the selected combination; no unfiltered catalog or difficulty-only response.
 - Both modes accept all difficulties. Defaults: `FAMILY` mode → `FAMILY` difficulty; `REGULAR` → `BASIC`. Difficulty changes preparation, not mode strategy.
 - Mode/difficulty changes retain overrides; reset clears them. Disabled hazards/hot spots retain counts but suppress effects.
 - Resolution is not validation; missing selectors or unsupported dynamic hot-spot counts may throw.
@@ -48,6 +51,7 @@
 
 - Default policy: `AUTOFILL`. `P` = capacity, `H` = actual humans (owner included; initially 1), `C` = configured AI, `A` = current AI.
 - `aiCount` always means `C`; store no separate current-AI field in configuration, summary, or aggregate.
+- Confirmed: retain configured `aiCount` as the AUTOFILL minimum; existing capacity validation and SQL constraints remain.
 - Setup requires `1 <= H <= P`, `0 <= C <= P − 1`, `H + C <= P`.
 
 | Policy | Setup current AI | Additional permitted humans |
@@ -103,6 +107,7 @@
 - JSON authoritative for editable configuration; synchronize `core.humans` with aggregate occupancy. Lifecycle remains in columns; never trust client occupancy.
 - Version-checked writes validate/recalculate and atomically update JSON, projections, counts, phase, and ownership.
 - Active phases: `setup`, `advertised`, `running`; terminal: `terminated`, `abandoned`. Checked `activeOwnerId` equals owner while active, null when terminal; one active owned game per account.
+- Player records will be created when the game is advertised; player persistence remains deferred, outside M4.
 - Planned workflow: creation saves private setup; advertising validates saved setup; retract returns to setup. Abandon retains history/releases ownership; repeated terminal deletion preserves state. Terminal games cannot reopen.
 - Planned workflow: restart saves defaults while retaining ID/owner; reset is local until saved.
 - Setup resolves against current application defaults; no defaults revision field. At future game start, atomically persist read-only `effectiveOptions: RuleOptions` with `running`; retain overrides separately and use the snapshot thereafter, including history.
