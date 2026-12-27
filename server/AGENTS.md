@@ -38,3 +38,8 @@ Use `clean test` after package moves to remove stale classes. HTTP integration t
 
 ## Consistency checks
 Before commit, check consistency of code against ARCHITECTURE.md, CODING.md, REPOSITORY.md. Report inconsistencies, if related to current task, propose a fix, otherwise record task in [BACKLOG.md](docs/BACKLOG.md)
+
+## Design documents
+Make an implementation plan for a future. Split into steps, each one verifiable with tests. Identify open questions, make a summary for engineer 
+to decide. For an open question, make 2-3 solution suggestions. Write a short concise design, just outline, note unusual properties, and write down
+explicit design decisions from discussion. Do not put narrative into the design.
