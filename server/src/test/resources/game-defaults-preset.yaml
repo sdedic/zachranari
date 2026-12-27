@@ -1,0 +1,16 @@
+firefighters:
+  setup:
+    modes:
+      regular:
+        options:
+          gameplay:
+            cannon: false
+    difficulties:
+      hero:
+        options:
+          setup:
+            explosions: 7
+  gameplay:
+    specialists:
+      driver:
+        cannon-ap: 1

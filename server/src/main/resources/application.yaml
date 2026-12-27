@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: "classpath:game-defaults.yaml"
   application:
     name: firefighters
   datasource:

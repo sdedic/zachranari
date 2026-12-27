@@ -1,0 +1,117 @@
+firefighter:
+  gameplay:
+    default-ap: 4
+
+firefighters:
+  setup:
+    max-players: ${SETUP_MAX_PLAYERS:6}
+    modes:
+      family:
+        default-difficulty: FAMILY
+        hotspot-counts: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0}
+        options:
+          setup:
+            roles: [generalist, medic, commander, thermal, foam, hazmat, rescue, driver]
+          gameplay:
+            specialists: false
+            switching: false
+            treatment: false
+            escort: false
+            vehicles: false
+            transport: false
+            cannon: false
+            clear-sector: true
+            hazards: false
+            hot-spots: false
+            lose-saved-ap: true
+            ap: 4
+      regular:
+        default-difficulty: BASIC
+        hotspot-counts: {1: 0, 2: 0, 3: 2, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3}
+        options:
+          setup:
+            roles: [generalist, medic, commander, thermal, foam, hazmat, rescue, driver]
+            hazard-count: 3
+            explosions: 3
+            # hotspot-count is derived from difficulty and firefighter count.
+            reserve-hot-spots: 6
+          gameplay:
+            specialists: true
+            switching: true
+            treatment: true
+            escort: true
+            vehicles: true
+            transport: true
+            cannon: true
+            clear-sector: true
+            hazards: true
+            hot-spots: true
+            lose-saved-ap: true
+            ap: 4
+            # Omit ap to use specialist-specific allowances.
+    difficulties:
+      family:
+        hotspot-bonus: 0
+        options:
+          setup:
+            explosions: 0
+            hazard-count: 0
+            hotspot-count: 0
+            reserve-hot-spots: 0
+      basic:
+        hotspot-bonus: 0
+        options:
+          setup:
+            explosions: 3
+            hazard-count: 3
+            reserve-hot-spots: 6
+      advanced:
+        hotspot-bonus: 3
+        options:
+          setup:
+            explosions: 3
+            hazard-count: 4
+            reserve-hot-spots: 6
+      hero:
+        hotspot-bonus: 3
+        options:
+          setup:
+            explosions: 4
+            hazard-count: 5
+            reserve-hot-spots: 12
+  gameplay:
+    specialists:
+      generalist:
+        general-ap: 5
+        bonus-ap: 0
+        extinguishing-multiplier: 1
+      medic:
+        general-ap: 4
+        bonus-ap: 0
+        extinguishing-multiplier: 2
+      commander:
+        general-ap: 4
+        bonus-ap: 2
+        extinguishing-multiplier: 1
+      thermal:
+        general-ap: 4
+        bonus-ap: 0
+        extinguishing-multiplier: 1
+      foam:
+        general-ap: 3
+        bonus-ap: 3
+        extinguishing-multiplier: 1
+      hazmat:
+        general-ap: 4
+        bonus-ap: 0
+        extinguishing-multiplier: 1
+      rescue:
+        general-ap: 4
+        bonus-ap: 3
+        extinguishing-multiplier: 2
+        demolition-ap: 1
+      driver:
+        general-ap: 4
+        bonus-ap: 0
+        extinguishing-multiplier: 1
+        cannon-ap: 2

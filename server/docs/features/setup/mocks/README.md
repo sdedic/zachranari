@@ -8,7 +8,7 @@ Open [the comparison index](index.html) directly in a browser. Each variant is a
 
 **Selected direction: [C — Command workspace](workspace/index.html).** Keep A and B as design alternatives for reference.
 
-All three use the same local interactions and the agreed [principles](../PRINCIPLES.md) and [configuration design](../DESIGN.md). They simulate a signed-in owner, one current human, a six-player maximum, and a five-firefighter default. Configured AI is distinct from available human places. Specialist abilities are read-only; the sufficient/unique specialist rule is previewed as the proposed baseline. These files are design artifacts, not production components or an implemented API.
+All three use the same local interactions and the agreed [principles](../PRINCIPLES.md) and [configuration design](../DESIGN.md). They simulate a signed-in owner, one current human, a six-player maximum, and a five-firefighter default. Configured AI is distinct from available human places. Specialist abilities are read-only; the sufficient/unique specialist rule previews the agreed model constraint. These files are design artifacts, not production components or an implemented API.
 
 ## Client visual style
 

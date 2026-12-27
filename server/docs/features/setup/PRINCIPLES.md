@@ -12,18 +12,19 @@
 - Configured AI count: default 0; range `0…capacity − 1`.
 - Firefighters: default 5; range 1–8; at least total player capacity.
 - Game mode: `FAMILY` or `REGULAR`; default `FAMILY`.
-- Difficulty: `BASIC`, `ADVANCED`, or `HERO`; default `BASIC`.
+- Difficulty: `FAMILY`, `BASIC`, `ADVANCED`, or `HERO`; Family mode defaults to `FAMILY`, Regular mode to `BASIC`. All presets may be selected with either mode.
 - Enable specialists: Family default OFF; Regular default ON.
 - Randomized roles: default ON.
 - Extended configuration:
-  - Specialists: hardcoded definitions with stable short IDs; all eight [documented types](../../GAMEPLAY.md) available initially. Available-type selection remains configurable.
+  - Specialists: configuration-backed numeric metadata with stable short IDs; all eight [documented types](../../GAMEPLAY.md) available initially. Available-type selection remains configurable.
 - Players, firefighters, and specialist types remain separate concepts.
 - Owner occupies one human slot.
 
-- Game-mode bean: strategy object, option defaults, default difficulty.
-- Difficulty bean: option and limit defaults.
+- Mode defaults: strategy object, option defaults, default difficulty. Look them up with `SetupDefaults.mode(GameMode)`.
+- Difficulty defaults: one preparation rule-options preset and a hot-spot bonus; no mode-keyed options. Look them up with `SetupDefaults.difficulty(Difficulty)` and apply them uniformly in either mode. The `FAMILY` preset captures Family preparation counts without changing mode gameplay switches.
 - Reuse the same rule-options POJO for nullable overrides, mode/difficulty defaults, and computed effective settings; no separate game-options wrapper.
-- Configure modes and difficulties through Spring configuration.
+- Keep option groups mutable, with deep copying and null-aware overlay for merging defaults and explicit overrides. Catalog definitions return independent mutable copies.
+- Bind mode/difficulty values from `game-defaults.yaml`, imported by `application.yaml`, under `firefighters.setup.modes` and `firefighters.setup.difficulties`, with normal Spring configuration overrides. Publish one `SetupDefaults` service instead of catalog maps or individual preset beans. Keep mode strategy implementations and specialist-specific behavior in code. Bind specialist numeric metadata from `firefighters.gameplay.specialists` in the same imported file; use `SpecialistCatalog.get(id)` and `all()` for lookup and listing.
 
 ## AI policies
 
@@ -61,17 +62,19 @@
 - Hazardous materials: Family OFF; Regular ON; initial count 0 / 3.
 - Hot spots: Family OFF; Regular ON.
 - Initial explosions: Family 0; Regular 3.
-- Difficulty hot spots: default 0 in both modes.
-- Firefighter hot spots: Family 0; Regular 1–2 firefighters → 0, 3 → 2, 4–8 → 3.
+- `setup.hotspotCount`: one nullable user override for additional initial hot spots, separate from explosion markers and reserves.
+- Default `hotspotCount`: the `FAMILY` difficulty explicitly supplies 0 in either mode. Other difficulties add their contribution (Basic 0, Advanced/Hero 3) to the mode contribution: Family 0; Regular 1–2 firefighters → 0, 3 → 2, 4–8 → 3.
+- A non-null `hotspotCount` replaces the combined calculated default; zero is explicit. Preserve the override when mode, difficulty, or firefighter count changes; null restores calculation.
 - Reserve hot spots: Family 0; Regular 6.
-- AP allowance: Family 4; Regular hardcoded specialist definition; retain the game-wide general AP override.
-- Specialist abilities, restricted non-savable AP, action costs/penalties, and restrictions are hardcoded, with no per-specialist options.
-- Possible configuration of general specialist AP, restricted AP counts, and extinguishing/demolition penalties is deferred; do not model those overrides now.
+- AP allowance: Family 4; Regular configured specialist metadata; retain the game-wide general AP override.
+- Without specialists, an unresolved general AP allowance uses `firefighter.gameplay.default-ap` (shipped as 4).
+- Specialist metadata is a flat immutable record: `id`, `generalAp`, `bonusAp`, `extinguishingMultiplier`, nullable `demolitionAp`, and nullable `cannonAp`. Bonus AP defaults to zero; its allowed uses are defined by specialist code. The multiplier defaults to one; nullable costs inherit the standard action cost.
+- Numeric metadata is deployment configuration, not editable per-game options. Special actions, command exceptions, driver rerolls, and interpretation of non-savable bonus AP remain in code. Do not model declarative ability sets or command-target limits. Names/descriptions are client translations keyed by stable ID.
 - Lost saved AP on injury: ON in both modes.
 - Clear-sector cannon requirement: ON in both modes.
 - Mode defaults do not prohibit explicit option overrides.
 - Validate dependencies between enabled options.
-- Resolve settings: explicit override → difficulty defaults → mode defaults.
+- Resolve settings uniformly in both modes: explicit override → difficulty defaults → mode defaults. Mode selects behavior and gameplay switches; difficulty selects preparation counts.
 - Override `null`: inherit; boolean/number: explicit value.
 - Mode/difficulty changes preserve explicit overrides; reset clears overrides.
 - Later, snapshot resolved options as server-managed `effectiveOptions` when the game starts; persist it atomically with entering `running` and use it thereafter instead of reapplying defaults. Reuse the rule-options POJO; no defaults revision field.
@@ -81,9 +84,10 @@
 
 - Source: [manual, page 7](https://www.ihrysko.sk/files/product_pdf/Zachranari.pdf#page=7).
 - Application difficulty `ADVANCED` maps to the manual's middle level.
-- Regular Basic: 3 explosions; 3 hazards; 0 difficulty hot spots; 6 reserve hot spots.
-- Regular Advanced: 3 explosions; 4 hazards; 3 difficulty hot spots; 6 reserve hot spots.
-- Regular Hero: 4 explosions; 5 hazards; 3 difficulty hot spots; 12 reserve hot spots.
+- Family difficulty: 0 explosions, hazards, additional hot spots, and reserve hot spots. It is the default for Family mode and an available gentle preparation preset for Regular mode.
+- Basic: 3 explosions; 3 hazards; 0 difficulty hot spots; 6 reserve hot spots.
+- Advanced: 3 explosions; 4 hazards; 3 difficulty hot spots; 6 reserve hot spots.
+- Hero: 4 explosions; 5 hazards; 3 difficulty hot spots; 12 reserve hot spots.
 - Each initial explosion adds a hot spot.
 - Support for 7–8 firefighters extends the tabletop rules.
 - Disabled hazards/hot spots suppress their preparation effects.
@@ -125,19 +129,19 @@
 ## Representations
 
 - Plain JSON; no links or envelopes.
-- Base settings: `name`, `players`, configured `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles`; reuse one settings POJO in setup `core` and as the base of the REST summary.
+- Base settings: `name`, `players`, configured `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles`; use the immutable `GameSettings` record in setup `core` and project those same values into the flat REST summary. `GameConfig` is a record whose `RuleOptions` remains mutable; create replacement records for edits and copy options to isolate snapshots.
 - Summary: base settings plus `id`, `ownerId`, `phase`, and `available`, all top-level. `players` is capacity; `aiCount` is configured AI. Omit current AI and any occupancy substructure; compute current AI and occupied/empty totals when needed.
 - Setup: `version`, `core`, and `options`; use only two option groups, `setup` and `gameplay`, with short fields such as `options.gameplay.treatment`. Setup options control initial placement/role selection; gameplay options control rules used during play.
 - POJOs may expose additional read-only computed fields; exclude these from persisted configuration and writable input.
 - Owner, phase, occupancy, and timestamps are server-managed.
 - `aiCount` has one meaning everywhere: configured AI count/minimum. Do not store or return a separate current-AI count. For deferred `REPLACE` membership, derive current AI from actual assignments, not human count alone.
 - Top-level summary `available` counts additional permitted humans, including AI replacement.
-- Specialist selection: stable-ID array in `options.setup.roles`; the same JSON representation is proposed for storage. Short IDs: `generalist`, `medic`, `commander`, `thermal`, `foam`, `hazmat`, `rescue`, `driver`.
+- Specialist selection: stable-ID array in `options.setup.roles`; use the same JSON representation for later storage. Short IDs: `generalist`, `medic`, `commander`, `thermal`, `foam`, `hazmat`, `rescue`, `driver`.
 
 ## Data and persistence
 
 - Follow C's top-level separation of core settings and overrides; replace the earlier flat A and general/crew B proposals with typed nested option POJOs and catalog metadata. See the [revised design](DESIGN.md#revised-configuration-proposal).
-- Prefer short field names, shared base settings/summary fields, and nested POJOs for additional groups. Role-array storage replaces the previous string/bit-mask proposals, pending review.
+- Prefer short field names, shared base settings/summary fields, and nested POJOs for additional groups. Role-array storage replaces the previous string/bit-mask proposals.
 - Use Spring Data JDBC and additive Flyway migrations.
 - Game aggregate: UUID, owner, phase, timestamps, optimistic version.
 - Store versioned UTF-8 configuration JSON in H2 `BLOB` / PostgreSQL `BYTEA`.
@@ -161,6 +165,7 @@
 ## Open and deferred
 
 - Open: retention timeout and physical-cleanup schedule.
-- Proposed baseline: setup-only editing; unique specialists; enough types for every firefighter when specialists are enabled.
+- Specialist selection uses unique known IDs; when specialists are enabled, require enough distinct types for every firefighter and unique assignments. Disabled specialists retain selection without requiring sufficiency.
+- Proposed baseline: setup-only editing.
 - Deferred: joining, member parameters, departures, AI replenishment, running-game replacement, voting, AI behavior, board initialization, gameplay.
 - Update the singular game path in [architecture](../../ARCHITECTURE.md).

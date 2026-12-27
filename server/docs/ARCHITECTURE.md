@@ -1,6 +1,20 @@
 # Persistence
 Spring Data JDBC and DAOs are used to fetch data from DB. Use additive Flyway migrations compatible with H2 and PostgreSQL.
 
+## Configuration
+
+- `src/main/resources/application.yaml` holds application/infrastructure settings and imports the required `classpath:game-defaults.yaml` through `spring.config.import`.
+- `src/main/resources/game-defaults.yaml` owns game setup settings under `firefighters.setup` (player limits, mode option defaults, and difficulty presets), plus numeric specialist metadata under `firefighters.gameplay.specialists`. Keep these values in that file rather than duplicating them in `application.yaml`.
+- Spring Boot also loads `game-defaults-{profile}.yaml` variants for active profiles, such as `game-defaults-local.yaml` or `game-defaults-test.yaml`. Profile-specific values override the imported base defaults; normal external configuration, environment, and command-line overrides remain available.
+- Difficulty presets are applied uniformly in either game mode. Family mode defaults to `Difficulty.FAMILY` (zero preparation counts); Regular mode defaults to `Difficulty.BASIC` and may also select `FAMILY` without changing its gameplay rules.
+- `setup.spring.SetupConfiguration` is the single bean factory for setup data. It registers nested configuration-property records explicitly and keeps its two lookup implementations as private static nested classes. Public service contracts and metadata records remain top-level; gameplay strategies and use-case services stay separate.
+- `SetupConfiguration.SetupProperties` binds the same property paths across these files. Runtime callers obtain typed defaults through `SetupDefaults.mode(GameMode)` and `SetupDefaults.difficulty(Difficulty)`; no custom YAML loader is needed.
+
+- `SpecialistCatalog` supplies immutable specialist metadata through `get(id)` and an ID-sorted, read-only `all()` list. Spring binds the definitions through `SetupConfiguration.SpecialistProperties`; `SetupConfiguration` publishes the catalog. Keep display translations in the client and specialist-specific behavior in code; YAML contains only shared numeric parameters.
+- `GameConfig` and `GameSettings` are records. Settings edits construct replacement values; nullable rule overrides remain mutable `RuleOptions` for merging. Copy options when isolating drafts or snapshots because the configuration record is only shallowly immutable.
+- `firefighter.gameplay.default-ap` in `game-defaults.yaml` configures the AP fallback when specialists are disabled and merged AP remains unset (shipped as 4).
+- `RuleOptionsResolver.resolve(GameConfig)` returns independent mutable effective options with precedence user override → difficulty → mode. It resolves unset contextual hot spots and AP without changing saved overrides or shared defaults; disabled features retain their counts. Capacity calculations and configuration validation are separate steps.
+
 ## REST rules
 Stateful objects in the game must be represented as resources. Examples:
 - games, users

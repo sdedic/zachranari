@@ -11,7 +11,10 @@
   <artifactId>firefighters-server</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <name>Firefighters</name>
-  <properties><java.version>21</java.version></properties>
+  <properties>
+    <java.version>21</java.version>
+    <argLine/>
+  </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>
@@ -24,6 +27,7 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
     <finalName>firefighters-server</finalName>
@@ -31,8 +35,20 @@
       <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>test-agent-path</id>
+            <goals><goal>properties</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
+          <!-- Load instrumentation at startup; Mockito must not need JVM self-attachment. -->
+          <argLine>@{argLine} -javaagent:"${org.mockito:mockito-core:jar}"</argLine>
           <systemPropertyVariables>
             <firefighters.openapi.output>${project.build.directory}/openapi/firefighters-api.yaml</firefighters.openapi.output>
           </systemPropertyVariables>

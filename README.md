@@ -105,6 +105,8 @@ npm run build
 
 The backend integration tests start a real HTTP server and verify application info, health, the generated OpenAPI schema, Swagger UI and its configuration. The frontend build includes TypeScript checking.
 
+Maven loads Mockito's instrumentation agent when the test JVM starts, so mocking does not need JVM self-attachment. The dependency plugin resolves the test-scoped Mockito JAR, and Surefire preserves additional JVM arguments supplied through `argLine`. To verify with JVM attachment disabled, run `mvn --batch-mode -DargLine=-XX:+DisableAttachMechanism test` from `server/`. The full suite still requires permission to open local HTTP and SMTP server sockets; preloading Mockito does not remove that requirement.
+
 ## Structure
 
 - `client/`: React application, Vite development proxy, Nginx runtime.
@@ -241,6 +243,12 @@ The background worker claims up to ten due jobs per pass, using an expiring leas
 A pending job temporarily contains the sendable confirmation code, destination, hash and expiry. It is removed after SMTP acceptance, confirmation, or expiry cleanup; confirmation records retain only the hash. Treat this outbox like a mail queue when controlling database/backup access. Retrying preserves the code and original expiry; email text shows that absolute expiry rather than claiming a fresh lifetime at delivery.
 
 Delivery is at least once: a crash after SMTP accepts a message but before completion is recorded can result in a duplicate email with the same code. SMTP cannot provide an atomic transaction with the database, and delivery order of messages already in flight cannot be guaranteed. Tests cover rollback without delivery, retry/backoff, lease recovery, stale-worker acknowledgements, multiple workers, scheduled delivery, and releasing the account lock and JDBC connection while SMTP is blocked.
+
+## Game setup defaults
+
+Game setup defaults are configured in `server/src/main/resources/game-defaults.yaml`, imported by `application.yaml`, under `firefighters.setup.modes` and `firefighters.setup.difficulties`. Spring also loads `game-defaults-{profile}.yaml` for active profiles; those variants override the imported base values. Normal external-configuration overrides still apply. For example, `firefighters.setup.difficulties.hero.options.setup.explosions=5` changes the Hero preset, while `firefighters.setup.modes.regular.options.gameplay.cannon=false` changes the Regular-mode baseline. Both modes apply difficulty presets. Family mode defaults to `FAMILY`, Regular mode to `BASIC`; Regular mode may also use `FAMILY` preparation counts without changing its gameplay rules. Missing mode/difficulty definitions or invalid hot-spot contribution metadata fail startup.
+
+Backend callers use `SetupDefaults.mode(GameMode)` and `SetupDefaults.difficulty(Difficulty)` to obtain typed defaults, rather than navigating maps. The definitions return mutable option copies suitable for merging user overrides. Specialist abilities and mode strategies remain code-defined; available role selection and rule option defaults are configurable. Numeric specialist definitions live in the same file under `firefighters.gameplay.specialists`. `SpecialistCatalog.get(id)` provides one immutable metadata record, and `all()` lists every configured specialist in stable ID order. Names/descriptions are client translations keyed by ID; bonus-AP interpretation and special actions remain in specialist code. Numeric metadata is deployment configuration, not a per-game user override.
 
 ## Backend package layout
 

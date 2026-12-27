@@ -14,7 +14,7 @@ Mandatory:
 - Game mode (see [gameplay](../../GAMEPLAY.md))
   - Family (`FAMILY`, default)
   - Regular (`REGULAR`)
-- Difficulty: `BASIC` (default), `ADVANCED`, or `HERO`; see [presets](PRINCIPLES.md#difficulty-presets).
+- Difficulty: `FAMILY`, `BASIC`, `ADVANCED`, or `HERO`; default `FAMILY` for Family mode and `BASIC` for Regular mode; see [presets](PRINCIPLES.md#difficulty-presets).
 - Enable specialists: Family default OFF; Regular default ON.
 - Randomized roles yes/no (default ON): will randomly assign roles to available players
 
@@ -22,7 +22,7 @@ Optional:
 - Present specialist types: for each of the eight types in [gameplay](../../GAMEPLAY.md) yes/no; all enabled initially; stable IDs
   - anticipate additional roles, do not hardcode in columns
   - roleset represented as a stable-ID array in HTTP; the same JSON storage is proposed in [design](DESIGN.md#specialist-representation), replacing string/bit-mask alternatives
-  - specialist definitions and behavior are hardcoded, not configurable; possible general AP/restricted-AP/penalty settings are deferred
+  - numeric specialist metadata is Spring configuration under `firefighters.gameplay.specialists`; behavior and bonus-AP interpretation remain in code. Numeric definitions are not per-game user overrides; clients translate names/descriptions using stable IDs
 
 - Rescue conditions follow the game-mode strategy
 - Hazardous material on/off
@@ -32,7 +32,7 @@ Optional:
 - Changing specialization on/off
 - Rescue token placement follows the game-mode strategy
 
-Option defaults, dependencies, and numeric limits follow [principles](PRINCIPLES.md#options-and-limits). Nullable overrides inherit; explicit values override difficulty defaults, then mode defaults. Mode/difficulty changes preserve overrides; reset clears them.
+Option defaults, dependencies, and numeric limits follow [principles](PRINCIPLES.md#options-and-limits). Nullable overrides inherit; explicit values override difficulty defaults, then mode defaults in either mode. Family mode defaults to Family difficulty; Regular mode defaults to Basic. All difficulty presets are available with either mode. Mode/difficulty changes preserve overrides; reset clears them.
 
 ## Game config Persistence
 - Game configuration is represented as POJO. 
@@ -80,7 +80,7 @@ Advertised phase panel
 
 ## Considerations
 - Game setup panels should anticipate embedding in the next phase (more tabs)
-  - Setup-only editing remains a proposed baseline; unique specialists and enough types for every firefighter when enabled are also proposals.
+  - Setup-only editing remains a proposed baseline. Specialist selection requires unique known IDs and, when enabled, enough distinct types for every firefighter; assignments use each type at most once.
 - Preserve existing anonymous preview and pending-account authentication boundaries; full setup is owner-only.
 - Use protected `/web/games/...` routes and the plural `/games` API; the full [REST contract](PRINCIPLES.md#rest) and [representations](PRINCIPLES.md#representations) need a separate expansion (see [follow-up notes](DESIGN.md#requirements-follow-up)).
 - Retention timeout and physical cleanup remain open; membership, AI behavior, board initialization, and gameplay are deferred.

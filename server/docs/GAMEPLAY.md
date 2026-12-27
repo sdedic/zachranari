@@ -8,19 +8,20 @@ This reference summarizes the [Czech rulebook](https://www.ihrysko.sk/files/prod
 
 ## Difficulty presets
 
-The application separates game mode from difficulty: `FAMILY` is family mode, while `REGULAR` is the rulebook's advanced mode. Difficulty is `BASIC` (default), `ADVANCED`, or `HERO`; application difficulty `ADVANCED` means the manual's middle difficulty, not the game mode. See rulebook page 7 and the agreed [setup principles](features/setup/PRINCIPLES.md#difficulty-presets).
+The application separates game mode from difficulty: `FAMILY` is family mode, while `REGULAR` is the rulebook's advanced mode. Difficulty is `FAMILY`, `BASIC`, `ADVANCED`, or `HERO`; Family mode defaults to `FAMILY` and Regular mode to `BASIC`; application difficulty `ADVANCED` means the manual's middle difficulty, not the game mode. See rulebook page 7 and the agreed [setup principles](features/setup/PRINCIPLES.md#difficulty-presets).
 
-Regular-mode preparation uses these presets before explicit option overrides:
+Preparation presets apply before explicit user overrides in either mode. The application adds a `FAMILY` difficulty with zero preparation counts; Regular-mode customizers may select it while keeping Regular gameplay rules:
 
 | Difficulty | Initial explosions | Hazardous materials | Extra difficulty hot spots | Reserve hot spots |
 | --- | --- | --- | --- | --- |
+| `FAMILY` | 0 | 0 | 0 (explicit combined count) | 0 |
 | `BASIC` | 3 | 3 | 0 | 6 |
 | `ADVANCED` | 3 | 4 | 3 | 6 |
 | `HERO` | 4 | 5 | 3 | 12 |
 
-Each initial explosion adds a hot spot. Add the difficulty hot spots above and a separate firefighter-count contribution: 1–2 firefighters → 0, 3 → 2, 4–8 → 3. Count firefighters, not human/AI players. Reserve hot spots are kept aside for later placement. For example, Regular Basic with five firefighters starts with 6 hot spots (3 from explosions + 3 from firefighter count), with 6 more in reserve.
+Each initial explosion adds a hot spot. The `FAMILY` preset explicitly sets the combined additional `hotspotCount` to zero, including in Regular mode. For the other presets, add the difficulty hot spots above and, in Regular mode, a separate firefighter-count contribution: 1–2 firefighters → 0, 3 → 2, 4–8 → 3. Count firefighters, not human/AI players. The application exposes their combined contribution as nullable `options.setup.hotspotCount`: null calculates difficulty plus firefighter contributions, while a non-null value replaces that combined count, including an explicit zero. Explosion markers are added separately. Reserve hot spots are kept aside for later placement. For example, Regular Basic with five firefighters starts with 6 hot spots (3 from explosions + 3 from firefighter count), with 6 more in reserve.
 
-Family defaults disable hazardous materials and hot spots and set initial explosions and all hot-spot counts to zero. Disabled hazards/hot spots suppress their preparation effects. Explicit overrides take precedence over difficulty defaults, then mode defaults; mode/difficulty changes retain overrides, while reset clears them. The application allows 1–8 firefighters independently of player capacity; support for 7–8 firefighters extends the tabletop rules.
+Family defaults disable hazardous materials and hot spots and set initial explosions and all hot-spot counts to zero. Disabled hazards/hot spots suppress their preparation effects. In both modes, explicit overrides take precedence over difficulty defaults, then mode defaults; mode/difficulty changes retain overrides, while reset clears them. The application allows 1–8 firefighters independently of player capacity; support for 7–8 firefighters extends the tabletop rules.
 
 ## Roles available
 
@@ -40,6 +41,21 @@ In family mode, every firefighter has **4 action points (AP)** per turn and no s
 Command-only, extinguishing-only, and movement-only bonus AP cannot be saved for later turns. They do not become general-purpose AP.
 
 **Changing specialization:** the firefighter must begin its turn on either square occupied by the fire engine. As the first action, spend 2 AP and exchange the current card for an unused specialization. The new card immediately determines this turn's AP allowance, reduced by the switching cost. See page 9.
+
+### Specialist metadata
+
+The application stores the common numeric differences in `game-defaults.yaml` under `firefighters.gameplay.specialists`, using the stable IDs above. `SpecialistCatalog.get(id)` returns one immutable `Specialist` record; `all()` returns a read-only list sorted by ID.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable identity and key for translated names/descriptions. |
+| `generalAp` | Normal general-purpose AP allowance; positive. |
+| `bonusAp` | Additional non-savable AP; zero by default. Specialist code determines eligible uses. |
+| `extinguishingMultiplier` | Ordinary smoke/fire extinguishing multiplier, excluding the cannon; defaults to 1. |
+| `demolitionAp` | Optional demolition cost override; null inherits the standard action cost. |
+| `cannonAp` | Optional water-cannon cost override; null inherits the standard action cost. |
+
+The shipped numbers match the role table. Metadata can be overridden through Spring configuration, including `game-defaults-{profile}.yaml`; it is not editable per game. Special actions, command-target exceptions, and the driver's reroll procedure remain in code. No declarative action sets or command-limit metadata are modeled.
 
 ## Actions available
 

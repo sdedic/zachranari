@@ -1,0 +1,16 @@
+default_permissions = "local-tests"
+
+[features]
+network_proxy = true
+
+[permissions.local-tests]
+extends = ":workspace"
+
+[permissions.local-tests.network]
+enabled = true
+allow_local_binding = true
+
+[permissions.local-tests.network.domains]
+"localhost" = "allow"
+"127.0.0.1" = "allow"
+"::1" = "allow"

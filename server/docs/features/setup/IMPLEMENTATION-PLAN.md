@@ -6,7 +6,7 @@
 ## 1. Finalize setup contracts and design examples
 
 - Update `REQ-01-GameSetup.md` and `ARCHITECTURE.md` to match `PRINCIPLES.md`: settings, `/games` endpoints, and lifecycle.
-- Document Basic/Advanced/Hero presets in `GAMEPLAY.md`; record the chosen default AI policy in `DESIGN.md`.
+- Document Family/Basic/Advanced/Hero presets in `GAMEPLAY.md`; record the chosen default AI policy in `DESIGN.md`.
 - Describe the full configuration with shared base/summary settings, nested POJOs, short names, JSON, specialist storage, and tradeoffs.
 - Create three offline HTML mocks plus an index, covering General/Advanced tabs, existing-game choices, advertised summary, and errors.
 - Check examples against requirements; verify mock links, mobile layout, labels, and keyboard focus.
