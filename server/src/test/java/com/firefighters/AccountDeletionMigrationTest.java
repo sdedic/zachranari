@@ -53,8 +53,8 @@ class AccountDeletionMigrationTest {
             for (String table : tables) before.add(rows(connection, table));
 
             var flyway = Flyway.configure().locations("classpath:db/migration", "classpath:db/vendor/h2").dataSource(url, user, password).load();
-            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
-            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
+            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(3);
+            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
             for (int i = 0; i < tables.size(); i++) {
                 assertThat(rows(connection, tables.get(i))).containsExactlyInAnyOrderElementsOf(before.get(i));
             }

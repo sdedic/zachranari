@@ -45,21 +45,25 @@ class GamePersistenceIntegrationTest {
         var core = new GameSettings("Záchranáři 🚒", 3, 1, 1, AiPolicy.STRICT,
             3, GameMode.REGULAR, Difficulty.HERO, false);
         var saved = games.save(Game.setup(owner(), new GameConfig(core, options)));
+        // Existing schema-1 documents retain core in JSON; SQL is now the sole source of settings.
+        var legacyConfig = json.createObjectNode();
+        legacyConfig.set("core", json.valueToTree(core));
+        legacyConfig.set("options", json.valueToTree(options));
+        var legacy = json.createObjectNode().put("schema", 1);
+        legacy.set("configuration", legacyConfig);
+        jdbc.update("UPDATE games SET config = ? WHERE id = ?", json.writeValueAsBytes(legacy), saved.id());
         var loaded = games.findById(saved.id()).orElseThrow();
 
         assertThat(loaded).usingRecursiveComparison().isEqualTo(saved);
         assertThat(loaded.config().core()).isEqualTo(core);
         assertThat(json.writeValueAsString(loaded.config().options())).isEqualTo(json.writeValueAsString(options));
-        assertThat(loaded.settings()).isEqualTo(core);
+        assertThat(loaded.core()).isEqualTo(core);
         assertThat(loaded.specialists()).isTrue();
         assertThat(loaded.available()).isEqualTo(1);
-        assertThat(loaded.activeOwnerId()).isEqualTo(saved.ownerId());
         assertThat(loaded.version()).isZero();
         assertThat(loaded.createdAt()).isNotNull();
         var document = json.readTree(jdbc.queryForObject("SELECT config FROM games WHERE id = ?", byte[].class, saved.id()));
         assertThat(document.path("schema").asInt()).isEqualTo(1);
-        assertThat(document.path("configuration").size()).isEqualTo(2);
-        assertThat(document.path("configuration").has("version")).isFalse();
 
         var replacement = new RuleOptions();
         replacement.getSetup().setRoles(List.of()).setHotspotCount(0);
@@ -70,17 +74,22 @@ class GamePersistenceIntegrationTest {
             .withPhase(GamePhase.ADVERTISED));
         var reloaded = games.findById(updated.id()).orElseThrow();
         assertThat(reloaded).usingRecursiveComparison().isEqualTo(updated);
-        assertThat(reloaded.settings()).isEqualTo(changedCore);
+        assertThat(reloaded.core()).isEqualTo(changedCore);
         assertThat(reloaded.specialists()).isFalse();
         assertThat(reloaded.available()).isEqualTo(2);
         assertThat(reloaded.version()).isEqualTo(1L);
+        var upgraded = json.readTree(jdbc.queryForObject("SELECT config FROM games WHERE id = ?", byte[].class, saved.id()));
+        assertThat(upgraded.path("schema").asInt()).isEqualTo(2);
+        assertThat(upgraded.size()).isEqualTo(2);
+        assertThat(upgraded.path("options").isObject()).isTrue();
+        assertThat(upgraded.has("core")).isFalse();
         assertThat(reloaded.createdAt()).isEqualTo(loaded.createdAt());
         assertThat(reloaded.updatedAt()).isAfterOrEqualTo(loaded.updatedAt());
         assertThat(reloaded.config().options().getSetup().getRoles()).isEmpty();
         assertThat(reloaded.config().options().getSetup().getHotspotCount()).isZero();
         assertThat(reloaded.config().options().getSetup().getExplosions()).isNull();
         assertThat(reloaded.config().options().getGameplay().getAp()).isNull();
-        assertThat(games.findByActiveOwnerId(saved.ownerId()).orElseThrow().id()).isEqualTo(saved.id());
+        assertThat(games.findActiveByOwnerId(saved.ownerId()).orElseThrow().id()).isEqualTo(saved.id());
         assertThat(games.findByPhaseAndAvailableGreaterThan(GamePhase.ADVERTISED, 0))
             .extracting(Game::id).contains(saved.id());
     }
@@ -94,10 +103,11 @@ class GamePersistenceIntegrationTest {
         var terminal = games.save(original.withPhase(GamePhase.ABANDONED));
         assertThatThrownBy(() -> games.save(original.withPhase(GamePhase.ADVERTISED)))
             .isInstanceOf(OptimisticLockingFailureException.class);
-        assertThat(games.findByActiveOwnerId(owner)).isEmpty();
+        assertThat(games.findActiveByOwnerId(owner)).isEmpty();
         assertThat(games.findById(terminal.id()).orElseThrow().phase()).isEqualTo(GamePhase.ABANDONED);
-        assertThat(games.findById(terminal.id()).orElseThrow().activeOwnerId()).isNull();
 
+        // Several terminal games are allowed for one owner, but not another active game.
+        games.save(Game.setup(owner, new GameConfig()).withPhase(GamePhase.TERMINATED));
         var next = games.save(Game.setup(owner, new GameConfig()));
         assertThat(next.id()).isNotEqualTo(terminal.id());
         assertThatThrownBy(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
@@ -107,7 +117,7 @@ class GamePersistenceIntegrationTest {
         var unchanged = games.findById(next.id()).orElseThrow();
         assertThat(unchanged.phase()).isEqualTo(GamePhase.SETUP);
         assertThat(unchanged.version()).isEqualTo(next.version());
-        assertThat(games.findByActiveOwnerId(owner).orElseThrow().id()).isEqualTo(next.id());
+        assertThat(games.findActiveByOwnerId(owner).orElseThrow().id()).isEqualTo(next.id());
     }
 
     private String owner() {

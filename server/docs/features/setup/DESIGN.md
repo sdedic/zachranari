@@ -14,7 +14,8 @@
 | `RuleOptions` | Mutable `setup: SetupOptions` and `gameplay: GameplayOptions` |
 | `SetupOptions` | Nullable `roles: List<String>`; Integer `hazardCount`, `explosions`, `hotspotCount`, `reserveHotSpots` |
 | `GameplayOptions` | Nullable Boolean `specialists`, `switching`, `treatment`, `vehicles`, `transport`, `cannon`, `clearSector`, `hazards`, `hotSpots`, `loseSavedAp`; Integer `ap` |
-| `GameSummary` | Shared `GameSettings` flattened in JSON, plus `id`, `ownerId`, lowercase `phase`, `available` |
+| `GameSummary` class | Shared identity, lifecycle, creation/update timestamps, `available`, and one `GameSettings`; base settings flatten in JSON |
+| `Game` class | Extends `GameSummary`; adds row version, effective specialist projection, and rule overrides. Builds `GameConfig` on demand. |
 | Specialist metadata call | ID-sorted `List<Specialist>` independently of defaults; selection stays in `options.setup.roles` |
 | `GameError` | Stable `code`, English `message`, field `issues`; `GameException` adds the transport-independent failure category |
 
@@ -33,7 +34,8 @@
 - Creation delegates to the public setup service; setup reads reuse the existing game DAO. No cross-feature implementation dependencies or duplicate aggregates.
 - Controllers supply trusted confirmed identity; each service enforces its own access rules. Setup preparation initializes one human and empty overrides.
 - Reads use stored projections/overrides and never save. Defaults return `GameConfig` resolved for initial base settings; specialist definitions use a separate call. Neither writes.
-- Existing-owner precheck is implemented; concurrent ownership conflict translation remains M4 step 3. Configuration-version separation is complete; remaining read cases and REST adapters stay in steps 4–6.
+- Creation suspends caller transactions and commits its own write transaction. After a unique-key failure rolls back, confirm the attempted UUID is absent and another active game exists for the owner before reporting ownership conflict. Both precheck and race conflicts carry the existing `GameSummary` in `GameException.data`; other failures leave data null. Other database errors propagate.
+- Configuration-version separation is complete; remaining read cases and REST adapters stay in steps 4–6.
 
 ## Resolution and defaults
 
@@ -111,18 +113,18 @@
 
 ## Persistence and lifecycle
 
-- Implemented: `game.dao.Game` / `GameRepository`, vendor-specific V7 SQL migrations, binary converters, and before-convert projection callback. UUIDs use canonical text; ownership references the existing immutable account username with delete cascade.
-- SQL phases use uppercase enum names. `Game.settings` embeds the queryable base columns; `config` remains authoritative. Callback validates and copies options, derives projections/active ownership, preserves owner/creation time, and stamps updates. Row version supplies optimistic locking.
-- Storage: `{schema: 1, configuration: {core, options}}` as UTF-8 bytes; H2 `BLOB`, PostgreSQL `BYTEA`. Storage schema version is separate from optimistic HTTP version.
-- Project all base settings, effective `specialists`, and human availability into SQL. Index `(phase, available)` for discovery; avoid database JSON functions.
-- JSON authoritative for editable configuration; synchronize `core.humans` with aggregate occupancy. Lifecycle remains in columns; never trust client occupancy.
-- Version-checked writes validate/recalculate and atomically update JSON, projections, counts, phase, and ownership.
-- Active phases: `setup`, `advertised`, `running`; terminal: `terminated`, `abandoned`. Checked `activeOwnerId` equals owner while active, null when terminal; one active owned game per account.
-- Player records will be created when the game is advertised; player persistence remains deferred, outside M4.
-- Planned workflow: creation saves private setup; advertising validates saved setup; retract returns to setup. Abandon retains history/releases ownership; repeated terminal deletion preserves state. Terminal games cannot reopen.
-- Planned workflow: restart saves defaults while retaining ID/owner; reset is local until saved.
-- Setup resolves against current application defaults; no defaults revision field. At future game start, atomically persist read-only `effectiveOptions: RuleOptions` with `running`; retain overrides separately and use the snapshot thereafter, including history.
-- Exclude HTTP version, computed previews/current AI, strategies, and runtime beans from stored configuration. Use additive H2/PostgreSQL-compatible migrations.
+- Immutable-field classes `GameSummary` → `Game`: reuse identity, owner, phase, UTC timestamps, availability, and embedded `GameSettings`. Rule overrides remain mutable; copy options for drafts/snapshots.
+- Base settings are authoritative SQL columns, stored once. `Game.config()` derives `GameConfig` from those settings and overrides; no duplicate settings field or JSON copy.
+- The existing `config` BLOB/BYTEA column now writes `{schema: 2, options}` as UTF-8 bytes through `GameOptionsSerde`. Read legacy `{schema: 1, configuration: {core, options}}` using its options and the already synchronized SQL settings; upgrade JSON on the next save. No bulk JSON rewrite or SQL JSON functions.
+- V7 stays unchanged. V8 enforces one active owner: PostgreSQL partial unique index on owner for SETUP/ADVERTISED/RUNNING; H2 generated nullable key with `UNIQUE NULLS DISTINCT`. No Java `activeOwnerId` field or synchronization.
+- Active lookup filters owner and phases; discovery uses indexed `(phase, available)`. Persist effective specialist enablement for queries, not current AI or occupied/empty totals.
+- Callback validates configuration, copies options, derives availability/specialist projection, preserves owner/creation time, and stamps updates. Version-checked aggregate writes remain atomic; account deletion cascades.
+- Public summary snapshots include creation/update timestamps but exclude overrides and persistence-only fields. Aggregate version supplies concurrency; storage schema version is separate.
+- Active phases: setup, advertised, running; terminal: terminated, abandoned. Player records will be created on advertisement; their implementation stays deferred.
+- Planned workflow: create private setup; advertise saved valid setup; retract to setup. Abandon retains history/releases active ownership; repeated terminal deletion preserves state. Terminal games cannot reopen.
+- Planned restart saves defaults while retaining ID/owner; reset is local until saved.
+- Setup resolves against current application defaults; no defaults revision field. Future game start atomically persists read-only `effectiveOptions: RuleOptions` with running; retain overrides separately and use the snapshot thereafter, including history.
+- Use additive H2/PostgreSQL-compatible migrations. Keep HTTP version, strategies, and runtime beans out of override storage.
 
 ## Setup UI direction
 

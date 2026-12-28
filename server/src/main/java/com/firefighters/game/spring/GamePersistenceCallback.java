@@ -1,8 +1,6 @@
 package com.firefighters.game.spring;
 
 import com.firefighters.game.dao.Game;
-import com.firefighters.setup.GameConfig;
-import com.firefighters.setup.RuleOptions;
 import com.firefighters.setup.RuleOptionsResolver;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -10,7 +8,7 @@ import org.springframework.data.relational.core.mapping.event.BeforeConvertCallb
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Validates saved games and derives SQL projections, timestamps, and active ownership atomically. */
+/** Validates saved games and derives SQL projections and timestamps atomically. */
 @Component
 public class GamePersistenceCallback implements BeforeConvertCallback<Game> {
     private final RuleOptionsResolver rules;
@@ -40,11 +38,11 @@ public class GamePersistenceCallback implements BeforeConvertCallback<Game> {
                 createdAt = owner.createdAt();
             }
         }
-        var config = new GameConfig(game.config().core(), new RuleOptions(game.config().options()));
+        var config = game.config();
         var effective = rules.resolve(config);
-        return new Game(game.id(), game.ownerId(), game.phase(), createdAt, now, game.version(),
-            game.phase().active() ? game.ownerId() : null, config.core(),
-            Boolean.TRUE.equals(effective.getGameplay().getSpecialists()), rules.capacity(config.core()).available(), config);
+        return new Game(game.id(), game.ownerId(), game.phase(), createdAt, now, config.core(),
+            rules.capacity(config.core()).available(), game.version(),
+            Boolean.TRUE.equals(effective.getGameplay().getSpecialists()), game.options());
     }
 
     private record Owner(String id, Instant createdAt) {}

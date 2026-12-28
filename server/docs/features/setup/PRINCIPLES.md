@@ -132,7 +132,7 @@
 
 - Plain JSON; no links or envelopes.
 - Base settings: `name`, `players`, actual `humans`, configured `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles`; use the immutable `GameSettings` record in setup `core` and project those same values into the flat REST summary. `GameConfig` is a record whose `RuleOptions` remains mutable; create replacement records for edits and copy options to isolate snapshots.
-- Summary: base settings plus `id`, `ownerId`, `phase`, and `available`, all top-level. `players` is capacity; `humans` is actual human occupancy; `aiCount` is configured AI. Omit current AI and any occupancy substructure; compute current AI and occupied/empty totals when needed.
+- Summary: base settings plus `id`, `ownerId`, `phase`, `createdAt`, `updatedAt`, and `available`, all top-level. Reuse this shared structure in the persistent `Game` through class inheritance; settings exist once. `players` is capacity; `humans` is actual human occupancy; `aiCount` is configured AI. Omit current AI and any occupancy substructure; compute current AI and occupied/empty totals when needed.
 - M4 decision: `GameConfig` contains only `core` and `options`. Compose a separate setup response with the aggregate row version as the single concurrency source; persisted configuration stays unchanged.
 - Setup JSON: `version`, `core`, and `options`; use only two option groups, `setup` and `gameplay`, with short fields such as `options.gameplay.treatment`. Setup options control initial placement/role selection; gameplay options control rules used during play.
 - POJOs may expose additional read-only computed fields; exclude these from persisted configuration and writable input.
@@ -147,11 +147,11 @@
 - Prefer short field names, shared base settings/summary fields, and nested POJOs for additional groups. Role-array storage replaces the previous string/bit-mask proposals.
 - Use Spring Data JDBC and additive Flyway migrations.
 - Game aggregate: UUID, owner, phase, timestamps, optimistic version.
-- Store versioned UTF-8 configuration JSON in H2 `BLOB` / PostgreSQL `BYTEA`.
+- Store only versioned UTF-8 rule overrides in H2 `BLOB` / PostgreSQL `BYTEA`; SQL base settings are authoritative. Reconstruct `GameConfig` on demand; read legacy full-configuration JSON without duplicating its settings in Java.
 - Project mandatory attributes into queryable SQL columns.
-- Store human occupancy in `core.humans` and its synchronized aggregate column, configured `aiCount`, and available user slots. Keep `available` searchable in an indexed SQL column for player discovery; compute current AI and occupied/empty totals instead of storing them.
+- Store human occupancy, configured `aiCount`, and available user slots in SQL; `GameConfig.core` reuses those same settings. Keep `available` searchable in an indexed SQL column for player discovery; compute current AI and occupied/empty totals instead of storing them.
 - Update JSON, projections, counts, and phase atomically.
-- Enforce one active owner with a checked nullable unique active-owner key.
+- Enforce one active owner in the database: PostgreSQL partial unique index for active phases; H2 generated nullable owner key with a unique constraint. No application-maintained `activeOwnerId`.
 - Avoid per-specialist columns and database JSON-function dependencies.
 
 ## UI

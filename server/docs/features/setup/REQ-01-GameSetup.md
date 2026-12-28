@@ -38,7 +38,7 @@ Option defaults, dependencies, and numeric limits follow [principles](PRINCIPLES
 ## Game config Persistence
 - Game configuration is represented as POJO. 
 - Store human occupancy, configured AI count, and searchable, indexed available user slots for player discovery. Compute current AI and occupied/empty totals on demand; total capacity is already a base setting.
-- Configuration is persisted as versioned UTF-8 JSON in H2 `BLOB` / PostgreSQL `BYTEA`; update it, projections, counts, and phase atomically with optimistic locking.
+- Base settings are persisted once in SQL; rule overrides use versioned UTF-8 JSON in H2 `BLOB` / PostgreSQL `BYTEA`. Reconstruct configuration from both; update settings, overrides, counts, and phase atomically with optimistic locking.
 - Mandatory attributes must be searchable by a DB query
 
 ## Game status

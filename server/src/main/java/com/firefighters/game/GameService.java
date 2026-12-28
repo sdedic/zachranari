@@ -11,6 +11,9 @@ public interface GameService {
      * Creates private setup with one human and empty rule overrides; null settings use defaults.
      * Null/blank name uses the default name; omitted difficulty uses the selected mode's default.
      * Supplied human occupancy is replaced by the server's initial count of one.
+     * Commits creation in its own transaction, suspending any caller transaction, so a failed insert
+     * is rolled back before an active-owner conflict is checked and reported.
+     * An ownership conflict supplies the existing {@link GameSummary} through {@link GameException#data()}.
      * @throws GameException for invalid input or an already active owned game
      * @throws org.springframework.dao.DataAccessException for persistence failures
      */

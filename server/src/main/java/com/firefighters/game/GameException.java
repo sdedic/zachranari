@@ -10,12 +10,22 @@ public class GameException extends RuntimeException {
 
     private final Reason reason;
     private final GameError error;
+    private final Object data;
 
-    /** Creates a failure with a safe response body and field messages. */
+    /** Creates a failure with a safe response body and no additional context. */
     public GameException(Reason reason, GameError error) {
+        this(reason, error, null);
+    }
+
+    /**
+     * Creates a failure with optional context safe to expose to its requester.
+     * @param data additional result data, or null; ownership conflicts supply the existing GameSummary
+     */
+    public GameException(Reason reason, GameError error, Object data) {
         super(error.message());
         this.reason = reason;
         this.error = error;
+        this.data = data;
     }
 
     /** Returns the category used by the transport adapter. */
@@ -23,4 +33,7 @@ public class GameException extends RuntimeException {
 
     /** Returns safe error data; no persistence exception is exposed. */
     public GameError error() { return error; }
+
+    /** Returns additional failure context, or null when absent. */
+    public Object data() { return data; }
 }

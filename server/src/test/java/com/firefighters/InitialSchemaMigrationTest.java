@@ -28,7 +28,7 @@ class InitialSchemaMigrationTest {
                     TIMESTAMP '2026-12-10 12:00:00', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'worker-owner', 3, 5)
                 """);
 
-            assertThat(Flyway.configure().locations("classpath:db/migration", "classpath:db/vendor/h2").dataSource(url, "sa", "").load().migrate().migrationsExecuted).isEqualTo(6);
+            assertThat(Flyway.configure().locations("classpath:db/migration", "classpath:db/vendor/h2").dataSource(url, "sa", "").load().migrate().migrationsExecuted).isEqualTo(7);
             try (var profile = sql.executeQuery("SELECT username, title FROM account_profiles")) {
                 assertThat(profile.next()).isTrue();
                 assertThat(profile.getString("username")).isEqualTo("pending_player");
@@ -79,8 +79,8 @@ class InitialSchemaMigrationTest {
         String url = "jdbc:h2:mem:initial-schema-" + UUID.randomUUID();
         var flyway = Flyway.configure().locations("classpath:db/migration", "classpath:db/vendor/h2").dataSource(url, "sa", "").load();
         try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {
-            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(7);
-            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
+            assertThat(flyway.migrate().migrationsExecuted).isEqualTo(8);
+            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
             sql.executeUpdate("INSERT INTO accounts (username, password_hash, email) VALUES ('new_player', 'hash', 'player@example.test')");
             try (var account = sql.executeQuery("SELECT email_verified, version, created_at FROM accounts")) {
                 assertThat(account.next()).isTrue();
