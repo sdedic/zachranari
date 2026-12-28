@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Vite proxies `/api`, `/auth`, `/users`, and `/public` to the backend on port 8080. The introduction is public. Login controls appear only after the backend confirms that the browser is unauthenticated. The public game-preview list currently returns no games and displays a coming-soon message.
+Open http://localhost:5173. Vite proxies `/api`, `/auth`, `/users`, `/public`, and `/games` to the backend on port 8080. The introduction is public. Login controls appear only after the backend confirms that the browser is unauthenticated. The public game-preview list currently returns no games and displays a coming-soon message.
 
 ## Containers
 
@@ -31,7 +31,7 @@ With Docker Engine and Docker Compose v2 installed, run from this directory:
 docker compose up --build
 ```
 
-Open http://localhost:8080. Set `APP_PORT` to change the published frontend port. Nginx serves the compiled frontend and proxies `/api`, `/auth`, `/users`, and `/public` to Spring Boot over the internal Compose network. Both runtime images run as non-root users. The backend is not published to the host.
+Open http://localhost:8080. Set `APP_PORT` to change the published frontend port. Nginx serves the compiled frontend and proxies `/api`, `/auth`, `/users`, `/public`, and `/games` to Spring Boot over the internal Compose network. Both runtime images run as non-root users. The backend is not published to the host.
 
 ```sh
 docker compose down
@@ -45,7 +45,7 @@ The backend generates an OpenAPI description from its controllers using springdo
 - OpenAPI JSON: http://localhost:8080/v3/api-docs
 - OpenAPI YAML: http://localhost:8080/v3/api-docs.yaml
 
-These paths also work through Vite on port 5173 and through the frontend container on the configured `APP_PORT`. The specification describes application endpoints under `/api/**`, `/auth/**`, `/users/**`, and `/public/**`; Actuator health endpoints are operational probes and are excluded. New API controllers are discovered automatically; use OpenAPI annotations for descriptions and examples.
+These paths also work through Vite on port 5173 and through the frontend container on the configured `APP_PORT`. The specification describes application endpoints under `/api/**`, `/auth/**`, `/users/**`, `/public/**`, `/games`, and `/games/**`; Actuator health endpoints are operational probes and are excluded. New API controllers are discovered automatically; use OpenAPI annotations for descriptions and examples.
 
 A fresh YAML specification is generated automatically during the backend build:
 
@@ -56,11 +56,13 @@ mvn clean verify
 
 The output is `server/target/openapi/firefighters-api.yaml` (relative to the repository root). `mvn package` also generates it. The integration tests start a temporary backend on a free port, validate that the YAML matches the JSON specification, then save the file. No separately running server is required, and your development server can stay running. Generation failures fail the build. Skipping tests also skips this export.
 
-The generated file is a build artifact excluded from Git. `server/src/main/openapi/firefighters-api.yaml` is the earlier source-tree snapshot; to refresh that snapshot after a successful build, run from the repository root:
+The generated file is a build artifact excluded from Git. `server/src/main/openapi/firefighters-api.yaml` is the committed source-tree snapshot; to refresh that snapshot after a successful build, run from the repository root:
 
 ```sh
 cp server/target/openapi/firefighters-api.yaml server/src/main/openapi/firefighters-api.yaml
 ```
+
+The [game API guide](server/docs/features/setup/API.md) documents creation, current-game redirects, full configuration, offset listing, authentication, and actionable error responses. Setup editing and lifecycle mutations remain planned.
 
 ### TypeScript API types
 

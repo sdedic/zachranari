@@ -82,6 +82,6 @@ Advertised phase panel
 ## Considerations
 - Game setup panels should anticipate embedding in the next phase (more tabs)
   - Setup-only editing remains a proposed baseline. Specialist selection requires unique known IDs and, when enabled, enough distinct types for every firefighter; assignments use each type at most once.
-- Preserve existing anonymous preview and pending-account authentication boundaries; full setup is owner-only.
+- Preserve existing anonymous preview and pending-account authentication boundaries; full setup is owner-only in setup and readable by all confirmed users in advertised, running, terminated, and abandoned phases.
 - Use protected `/web/games/...` routes and the plural `/games` API; the full [REST contract](PRINCIPLES.md#rest) and [representations](PRINCIPLES.md#representations) need a separate expansion (see [follow-up notes](DESIGN.md#requirements-follow-up)).
 - Retention timeout and physical cleanup remain open; membership, AI behavior, board initialization, and gameplay are deferred.

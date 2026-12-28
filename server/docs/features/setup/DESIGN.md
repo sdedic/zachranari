@@ -25,12 +25,12 @@
 - Null leaves inherit; false, zero, and empty roles are explicit. Role lists are copied on input but mutable through getters.
 - Reuse `RuleOptions` for overrides, defaults, and effective values. `mergeFrom` overlays non-null leaves; copy constructors isolate mutable groups/lists.
 - Planned creation: empty request body uses defaults; an optional `GameSettings` body supplies initial base settings. Human occupancy stays server-managed; rule overrides start empty.
-- Planned HTTP: plain JSON, flat summary, owner-only full setup. Reject writes to server-managed/computed properties; obtain `humans` from server state. Optional computed `effective` is read-only and not persisted.
+- Planned HTTP: plain JSON, flat summary, phase-authorized full setup. Reject writes to server-managed/computed properties; obtain `humans` from server state. Optional computed `effective` is read-only and not persisted.
 
 ## Game and setup services
 
 - `game.GameService` / `game.impl.DefaultGameService`: transactional creation, current-game lookup, and authorized overviews.
-- `setup.GameSetupService` / `setup.impl.DefaultGameSetupService`: initial configuration, owner-only setup reads, defaults, and specialist metadata. `GameSetup` belongs to setup.
+- `setup.GameSetupService` / `setup.impl.DefaultGameSetupService`: initial configuration, phase-authorized setup reads, defaults, and specialist metadata. `GameSetup` belongs to setup.
 - Creation delegates to the public setup service; setup reads reuse the existing game DAO. No cross-feature implementation dependencies or duplicate aggregates.
 - Controllers supply trusted confirmed identity; each service enforces its own access rules. Setup preparation initializes one human and empty overrides.
 - Reads use stored projections/overrides and never save. Defaults return `GameConfig` resolved for initial base settings; specialist definitions use a separate call. Neither writes.
@@ -137,3 +137,13 @@
 - Expand requirements with [AI formulas](PRINCIPLES.md#ai-policies), [options](PRINCIPLES.md#options-and-limits), [strategies](PRINCIPLES.md#strategies), and [REST representations](PRINCIPLES.md#representations).
 - Open: retention/cleanup schedule; setup-only editing baseline.
 - Deferred: membership, departures/replenishment, running takeover, voting, AI behavior, board initialization, gameplay.
+
+## Summary listing
+
+- `GET /games`: confirmed accounts; visibility is `(owner = requester OR phase IN advertised/running/terminated/abandoned)` before filters, count, sorting, and pagination.
+- Optional filters combine with AND: `phase` (lowercase), exact `ownerId`, `mode`, `difficulty`, case-insensitive literal `name` substring, inclusive `minAvailable` ≥ 0.
+- `offset`: zero-based first result index, default 0; any nonnegative index is allowed, independently of size. `size`: 1–100, default 20. Offsets beyond the matching collection return empty content with matching totals.
+- Single HTTP sort field: `sort=field` (default `createdAt`); separate `direction=asc|desc` (default `desc`). Allowlisted fields are the 15 flat summary fields; append ascending `id` for deterministic ties unless already sorting by ID.
+- Response: `{content: GameSummary[], offset, size, totalElements}`; transport type `game.rest.GamePage` adds request metadata to the `GameListing` service result.
+- `game.GameFilter` and `GameService.list` own discovery semantics; the JDBC repository fragment applies visibility and filters in SQL and bounds fetched rows. Query text is bound; name-search wildcards are escaped.
+- Invalid filters/offset/size/sorting: `400 game.invalidInput` with field issues. Authentication/confirmation failures remain `401`/`403`. No lifecycle transitions or anonymous discovery changes.

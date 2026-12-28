@@ -1,5 +1,6 @@
 package com.firefighters.setup;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +25,7 @@ public class SetupOptions {
     }
 
     /** Available specialist IDs; null inherits, an empty list selects none. */
+    @Schema(types = {"array", "null"}, description = "Null inherits the applicable default.")
     public List<String> getRoles() { return roles; }
 
     /** Sets roles; null restores inheritance. */
@@ -33,6 +35,7 @@ public class SetupOptions {
     }
 
     /** Initial hazardous-material count. */
+    @Schema(types = {"integer", "null"}, description = "Null inherits the applicable default.")
     public Integer getHazardCount() { return hazardCount; }
 
     /** Sets hazardCount; null restores inheritance. */
@@ -42,6 +45,7 @@ public class SetupOptions {
     }
 
     /** Initial explosion count. */
+    @Schema(types = {"integer", "null"}, description = "Null inherits the applicable default.")
     public Integer getExplosions() { return explosions; }
 
     /** Sets explosions; null restores inheritance. */
@@ -51,6 +55,7 @@ public class SetupOptions {
     }
 
     /** Initial hot spots in addition to explosion markers; null derives difficulty plus firefighter contributions. */
+    @Schema(types = {"integer", "null"}, description = "Null inherits the applicable default.")
     public Integer getHotspotCount() { return hotspotCount; }
 
     /** Sets hotspotCount; null restores the calculated default, and zero explicitly adds no markers. */
@@ -60,6 +65,7 @@ public class SetupOptions {
     }
 
     /** Hot spots reserved for later placement. */
+    @Schema(types = {"integer", "null"}, description = "Null inherits the applicable default.")
     public Integer getReserveHotSpots() { return reserveHotSpots; }
 
     /** Sets reserveHotSpots; null restores inheritance. */

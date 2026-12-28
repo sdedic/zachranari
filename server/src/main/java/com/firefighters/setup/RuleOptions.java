@@ -1,10 +1,13 @@
 package com.firefighters.setup;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Mutable rule groups shared by overrides, mode/difficulty defaults, and effective settings.
  * Groups are always present; null leaves inherit. Use a copy before overlaying shared defaults.
  * For example: {@code new RuleOptions(modeOptions).mergeFrom(levelOptions).mergeFrom(userOptions)}.
  */
+@Schema(requiredProperties = {"setup", "gameplay"})
 public class RuleOptions {
     private SetupOptions setup = new SetupOptions();
     private GameplayOptions gameplay = new GameplayOptions();

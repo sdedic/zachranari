@@ -111,7 +111,7 @@ test('a malformed encoded cookie prevents sending the mutation', async () => {
 
 test('rejects external URLs and paths outside the API before sending anything', async () => {
   const fetch = mockServer();
-  for (const path of ['https://other.test/api/games', '//other.test/api/games', '/assets/image.svg', '/api/../outside', '/auth-other/login', '/signup-other', '/public-other/info', '/signup/../outside', '/auth/../outside', '/users-other/player', '/users/../outside', '/signup']) {
+  for (const path of ['https://other.test/api/games', '//other.test/api/games', '/assets/image.svg', '/api/../outside', '/auth-other/login', '/signup-other', '/public-other/info', '/signup/../outside', '/auth/../outside', '/users-other/player', '/users/../outside', '/games-other/42', '/games/../outside', '/signup']) {
     await assert.rejects(apiFetch(path, { method: 'POST' }), /must target this application/);
   }
   assert.equal(fetch.mock.callCount(), 0);
@@ -134,7 +134,7 @@ test('already-cancelled mutations are not sent', async () => {
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-for (const path of ['/auth/signup', '/auth/me/verify', '/auth/login', '/users/player/confirmations', '/users/player/email-change']) {
+for (const path of ['/games', '/auth/signup', '/auth/me/verify', '/auth/login', '/users/player/confirmations', '/users/player/email-change']) {
   test(`${path} mutations use the shared CSRF protection`, async () => {
     const fetch = mockServer();
     await apiFetch(path, { method: 'POST' });

@@ -7,7 +7,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.jdbc.repository.query.Query;
 
 /** Game persistence with optimistic saves and database-enforced active-owner uniqueness. */
-public interface GameRepository extends CrudRepository<Game, String> {
+public interface GameRepository extends CrudRepository<Game, String>, GameQueries {
     /** Returns the owner's active game, or empty; terminal history is excluded. */
     @Query("SELECT * FROM games WHERE owner_id = :ownerId AND phase IN ('SETUP', 'ADVERTISED', 'RUNNING')")
     Optional<Game> findActiveByOwnerId(String ownerId);

@@ -13,9 +13,10 @@ public interface GameSetupService {
     GameConfig initialConfiguration(GameSettings settings);
 
     /**
-     * Returns copied overrides and the aggregate version for an owned game in any retained phase.
+     * Returns copied overrides and the aggregate version; owners can read any retained phase.
+     * Confirmed nonowners can read advertised, running, terminated, and abandoned games.
      * The caller supplies a trusted confirmed account identity; HTTP authentication belongs to adapters.
-     * @throws GameException for absent requester, missing game, or nonowner access
+     * @throws GameException for absent requester, missing game, or nonowner access to private setup
      */
     GameSetup setup(String requesterId, String gameId);
 

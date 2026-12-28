@@ -4,7 +4,7 @@ import com.firefighters.core.DataFieldMessage;
 import java.util.List;
 
 /**
- * Safe game failure body for later REST advice, supplied by {@link GameException}.
+ * Safe game failure details for REST advice, supplied by {@link GameException}.
  * @param code stable failure code
  * @param message English fallback without internal database details
  * @param issues field messages, empty for failures unrelated to input fields

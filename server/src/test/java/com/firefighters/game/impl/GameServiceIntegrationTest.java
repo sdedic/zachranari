@@ -2,6 +2,8 @@ package com.firefighters.game.impl;
 
 import com.firefighters.auth.dao.Account;
 import com.firefighters.auth.dao.AccountRepository;
+import com.firefighters.game.GameFilter;
+import com.firefighters.game.dao.Game;
 import com.firefighters.game.GameException;
 import com.firefighters.game.GameException.Reason;
 import com.firefighters.game.GameService;
@@ -26,6 +28,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.json.JsonMapper;
@@ -105,7 +108,7 @@ class GameServiceIntegrationTest {
 
     @ParameterizedTest
     @EnumSource(GamePhase.class)
-    void readsRetainedPhasesWithOwnerOnlyOverridesAndNoStorageChanges(GamePhase phase) {
+    void readsRetainedPhasesWithSharedPublishedSetupAndNoStorageChanges(GamePhase phase) {
         String owner = owner();
         String other = owner();
         var created = service.create(owner, new GameSettings("Read snapshot", 4, 1, 1,
@@ -124,14 +127,18 @@ class GameServiceIntegrationTest {
         } else {
             assertThat(service.current(owner)).isEqualTo(summary);
         }
-        if (phase == GamePhase.ADVERTISED) {
+        if (phase != GamePhase.SETUP) {
             assertThat(service.summary(other, stored.id())).isEqualTo(summary);
         } else {
             assertFailure(() -> service.summary(other, stored.id()), Reason.FORBIDDEN);
         }
-        assertFailure(() -> setups.setup(other, stored.id()), Reason.FORBIDDEN);
-
         var setup = setups.setup(owner, stored.id());
+        if (phase == GamePhase.SETUP) {
+            assertFailure(() -> setups.setup(other, stored.id()), Reason.FORBIDDEN);
+        } else {
+            assertThat(json.writeValueAsString(setups.setup(other, stored.id())))
+                .isEqualTo(json.writeValueAsString(setup));
+        }
         assertThat(setup.version()).isEqualTo(stored.version());
         assertThat(setup.config().core()).isEqualTo(stored.core());
         assertThat(setup.config().options().getSetup().getExplosions()).isZero();
@@ -173,6 +180,64 @@ class GameServiceIntegrationTest {
         assertThat(games.findActiveByOwnerId(missingAccount)).isEmpty();
         String validOwner = owner();
         assertThat(service.create(validOwner, null).ownerId()).isEqualTo(validOwner);
+    }
+
+    @Test
+    void listsOnlyVisibleGamesWithDatabaseFiltersTotalsAndStablePaging() {
+        String requester = owner();
+        String prefix = UUID.randomUUID().toString();
+        var ownHistory = listingGame(requester, prefix + " A", GamePhase.ABANDONED, GameMode.FAMILY, 1);
+        var ownSetup = listingGame(requester, prefix + " B", GamePhase.SETUP, GameMode.REGULAR, 4);
+        var advertised = listingGame(owner(), prefix + " C", GamePhase.ADVERTISED, GameMode.REGULAR, 4);
+        listingGame(owner(), prefix + " hidden", GamePhase.SETUP, GameMode.REGULAR, 4);
+        var running = listingGame(owner(), prefix + " D", GamePhase.RUNNING, GameMode.REGULAR, 4);
+        var terminated = listingGame(owner(), prefix + " E", GamePhase.TERMINATED, GameMode.REGULAR, 4);
+        var abandoned = listingGame(owner(), prefix + " F", GamePhase.ABANDONED, GameMode.REGULAR, 4);
+        var filter = new GameFilter(null, null, null, null, prefix, null);
+        var first = service.list(requester, filter, 0, 2, Sort.by("name"));
+        assertThat(first.totalElements()).isEqualTo(6);
+        assertThat(first.content()).containsExactly(ownHistory.summary(), ownSetup.summary());
+        var second = service.list(requester, filter, 2, 2, Sort.by("name"));
+        assertThat(second.content()).containsExactly(advertised.summary(), running.summary());
+        assertThat(service.list(requester, filter, 4, 2, Sort.by("name")).content())
+            .containsExactly(terminated.summary(), abandoned.summary());
+        assertThat(service.list(requester, filter, 1, 2, Sort.by("name")).content())
+            .containsExactly(ownSetup.summary(), advertised.summary());
+        assertThat(service.list(requester, filter, 6, 2, Sort.unsorted()).content()).isEmpty();
+        assertThat(service.list(requester, filter, 6, 2, Sort.unsorted()).totalElements()).isEqualTo(6);
+        assertThat(service.list(requester, new GameFilter(GamePhase.SETUP, null, null, null, prefix, null),
+            0, 20, Sort.unsorted()).content()).containsExactly(ownSetup.summary());
+        var specific = new GameFilter(GamePhase.ADVERTISED, advertised.ownerId(), GameMode.REGULAR,
+            Difficulty.BASIC, prefix.toUpperCase(), 3);
+        assertThat(service.list(requester, specific, 0, 20, Sort.unsorted()).content())
+            .containsExactly(advertised.summary());
+        assertThat(service.list(requester, new GameFilter(null, null, null, null, prefix, 4),
+            0, 20, Sort.unsorted()).totalElements()).isZero();
+        var tieSort = Sort.by(Sort.Direction.DESC, "aiCount");
+        assertThat(service.list(requester, filter, 0, 20, tieSort).content()).extracting(GameSummary::id).isSorted();
+        assertThat(games.findById(ownSetup.id()).orElseThrow().version()).isEqualTo(ownSetup.version());
+    }
+
+    @Test
+    void listingTreatsNameWildcardsLiterallyAndRejectsUnsupportedQueries() {
+        String requester = owner();
+        String prefix = UUID.randomUUID().toString();
+        var literal = listingGame(requester, prefix + "%_\\O'Brien", GamePhase.ABANDONED, GameMode.FAMILY, 1);
+        listingGame(requester, prefix + "wildcard", GamePhase.SETUP, GameMode.FAMILY, 1);
+        var filter = new GameFilter(null, null, null, null, literal.core().name(), null);
+        assertThat(service.list(requester, filter, 0, 20, Sort.unsorted()).content()).containsExactly(literal.summary());
+        assertFailure(() -> service.list(null, null, 0, 20, Sort.unsorted()), Reason.INVALID_INPUT);
+        assertFailure(() -> service.list(requester, null, -1, 20, Sort.unsorted()), Reason.INVALID_INPUT);
+        assertFailure(() -> service.list(requester, null, 0, 0, Sort.unsorted()), Reason.INVALID_INPUT);
+        assertFailure(() -> service.list(requester, null, 0, 101, Sort.unsorted()), Reason.INVALID_INPUT);
+        assertFailure(() -> service.list(requester, null, 0, 20, Sort.by("version")), Reason.INVALID_INPUT);
+        assertFailure(() -> service.list(requester, new GameFilter(null, null, null, null, null, -1),
+            0, 20, Sort.unsorted()), Reason.INVALID_INPUT);
+    }
+
+    private Game listingGame(String ownerId, String name, GamePhase phase, GameMode mode, int players) {
+        var settings = new GameSettings(name, players, 1, 0, AiPolicy.AUTOFILL, 5, mode, Difficulty.BASIC, false);
+        return games.save(Game.setup(ownerId, setups.initialConfiguration(settings)).withPhase(phase));
     }
 
     private String createOutcome(String owner) {

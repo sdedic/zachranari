@@ -20,7 +20,7 @@ Spring Data JDBC and DAOs are used to fetch data from DB. Use additive Flyway mi
 
 - `game.dao.Game` extends immutable-field `GameSummary`, sharing identity, lifecycle, timestamps, availability, and one embedded `GameSettings`. It adds optimistic version, effective specialist projection, and rule overrides; `config()` derives configuration without duplicate settings. `GameRepository` filters owner/active phases and supports discovery.
 - `game.spring.GamePersistenceCallback` validates and rebuilds projections before each transactional repository save; owner and creation time remain fixed. `GamePersistenceConfiguration` registers dialect-aware binary conversions through `setup.impl.GameOptionsSerde`. Schema 2 stores only options in the existing BLOB/BYTEA column; schema-1 documents remain readable and upgrade on save.
-- JSON storage schema and optimistic row version are separate. Do not persist resolved defaults, HTTP version, or computed current AI. `game.GameService` / `game.impl.DefaultGameService` own creation, current-game lookup, and authorized summaries. `setup.GameSetupService` / `setup.impl.DefaultGameSetupService` own initial configuration preparation, owner-only setup reads, defaults, and specialist metadata. Game creation uses the public setup contract and its own write transaction, suspending any caller transaction. Active-owner conflict checks run after rollback; other database failures propagate. Setup reads reuse the game DAO. Transport authentication and phase transitions remain for later milestones.
+- JSON storage schema and optimistic row version are separate. Do not persist resolved defaults, HTTP version, or computed current AI. `game.GameService` / `game.impl.DefaultGameService` own creation, current-game lookup, and authorized summaries. `setup.GameSetupService` / `setup.impl.DefaultGameSetupService` own initial configuration preparation, phase-authorized setup reads, defaults, and specialist metadata. Game creation uses the public setup contract and its own write transaction, suspending any caller transaction. Active-owner conflict checks run after rollback; other database failures propagate. Setup reads reuse the game DAO. Game/setup REST adapters derive requester identity from Spring authentication; `/games` and `/games/**` require a confirmed player, and mutations require CSRF. Shared game advice maps service/binding errors separately from account-scoped advice. Phase transitions remain for later milestones.
 
 ## REST rules
 Stateful objects in the game must be represented as resources. Examples:
@@ -43,20 +43,20 @@ Keep different features in separate services
 
 ## REST layout
 - `/auth`: authentication-related resources
-- `/auth/login`, `/api/auth/logout`, `/api/auth/signup` main auth actions
+- `/auth/login`, `/auth/logout`, `/auth/signup` main auth actions
 - `/auth/me` a short status
-- `/users/{user}`: user profile; user profile actions. Collection of users.
+- `/users/{userid}`: user profile; user profile actions. Collection of users.
 - `/games`: game creation and visible summaries, including `?phase=advertised`
 - `/games/options/defaults?mode={mode}&level={level}`: mode required; omitted level uses the mode's configured default difficulty; returns defaults for the selected combination
 - `/games/options/specialists`: specialist definitions, separate from configuration defaults and selected role IDs
 - `/games/current`: redirect to the active owned game; never creates a game
-- `/games/{id}`: mandatory settings and slot summary; DELETE abandons the game
-- `/games/{id}/setup`: owner-only full configuration; versioned PUT replaces settings
-- `/games/{id}/advertise`: PUT advertises saved setup; DELETE retracts it
+- `/games/{id}`: implemented GET returns mandatory settings and slot summary; planned DELETE abandons the game
+- `/games/{id}/setup`: implemented GET is owner-only during setup and readable to confirmed users in later phases; planned versioned PUT replaces settings for the owner
+- `/games/{id}/advertise`: planned PUT advertises saved setup; planned DELETE retracts it
 - `/games/{id}/members`: reserved for deferred membership operations
-- '/acutator/*': spring actuator exposed. 
+- `/actuator/health` and its probe subpaths: implemented operational health endpoints.
 
-Game representations use plain JSON without links or envelopes. Creation returns `201` with a summary and `Location`; current-game lookup returns `303` or `404`. Abandon/advertise/retract return `204` with the idempotency rules in the requirements. Invalid settings return `400`, ownership violations `403`, missing resources `404`, and stale writes, duplicate active ownership, or invalid transitions `409`.
+Game representations use plain JSON without links. `GET /games` returns `{content, offset, size, totalElements}` for bounded discovery; single resources have no envelopes. Listing applies `(owner = requester OR phase IN advertised/running/terminated/abandoned)` before all filters and counts, supports any zero-based result offset and a size of 1–100 summaries, allowlisted summary sorting, and phase/owner/mode/difficulty/name/minimum-availability filters. Creation returns `201` with a summary and `Location`; current-game lookup returns `303` or `404`. Planned abandon/advertise/retract operations return `204` with the idempotency rules in the requirements. Invalid settings return `400`, ownership violations `403`, missing resources `404`, and stale writes, duplicate active ownership, or invalid transitions `409`.
 
 ## Mandatory structure
 - each feature goes to a separate folder
@@ -82,5 +82,5 @@ For each feature:
 - /web/resources/* contains resources, can be accessed anonymously
 - /web/private/* contains resources that require an authenticated user
 - `/web/games/...` contains protected game pages with a reusable phase shell and General/Advanced setup tabs.
-- Game APIs require confirmed authentication; mutations require ownership and CSRF. Full setup is owner-only; advertised summaries are visible to confirmed users. Retained games remain readable with authorization.
+- Game APIs require confirmed authentication; mutations require ownership and CSRF. Summaries and full setup are owner-only in the setup phase; advertised, running, terminated, and abandoned games are readable by any confirmed user. Retained games remain readable with authorization.
 - Preserve existing anonymous preview and pending-confirmation authentication boundaries.

@@ -1,5 +1,7 @@
 package com.firefighters.setup;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Immutable, language-independent specialist metadata supplied by {@link SpecialistCatalog}.
  * Specialist code determines eligible bonus-AP uses and implements exceptional behavior.
@@ -11,7 +13,8 @@ package com.firefighters.setup;
  * @param cannonAp water-cannon cost override; null inherits the standard action cost
  */
 public record Specialist(String id, int generalAp, int bonusAp, int extinguishingMultiplier,
-                         Integer demolitionAp, Integer cannonAp) {
+                         @Schema(types = {"integer", "null"}) Integer demolitionAp,
+                         @Schema(types = {"integer", "null"}) Integer cannonAp) {
     /**
      * Validates the specialist identity and numeric metadata.
      * @throws IllegalArgumentException if the ID is invalid, general AP/multiplier is not positive,

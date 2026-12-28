@@ -3,6 +3,7 @@ package com.firefighters.game;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.firefighters.setup.GameSettings;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.Objects;
 import org.springframework.data.annotation.Id;
@@ -12,6 +13,8 @@ import org.springframework.data.relational.core.mapping.Embedded;
  * Shared immutable game identity, lifecycle, timestamps, and base settings returned by {@link GameService}.
  * Base settings serialize as top-level fields; the persistent game extends this value structure.
  */
+@Schema(requiredProperties = {"id", "ownerId", "phase", "createdAt", "updatedAt", "name", "players", "humans",
+    "aiCount", "aiPolicy", "firefighters", "mode", "difficulty", "randomRoles", "available"})
 public class GameSummary {
     @Id @JsonProperty private final String id;
     @JsonProperty private final String ownerId;

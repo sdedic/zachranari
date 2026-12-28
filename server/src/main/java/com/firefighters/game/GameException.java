@@ -2,7 +2,7 @@ package com.firefighters.game;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** Application failure from {@link GameService} or {@link com.firefighters.setup.GameSetupService}; HTTP mapping belongs to later REST advice. */
+/** Application failure from {@link GameService} or {@link com.firefighters.setup.GameSetupService}; HTTP mapping belongs to REST advice. */
 public class GameException extends RuntimeException {
     /** Service failure categories, independent of HTTP. */
     @Schema(name = "GameFailureReason")

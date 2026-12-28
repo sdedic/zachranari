@@ -1,5 +1,6 @@
 package com.firefighters.core;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Map;
 
 /**
@@ -11,8 +12,9 @@ import java.util.Map;
  * @param message display message; defaults to code when null
  * @param locale language tag of the display message; null when no translation is supplied
  */
-public record DataFieldMessage(String code, String field, Map<String, Object> params,
-                               String message, String locale) {
+public record DataFieldMessage(String code, String field,
+                               @Schema(types = {"object", "null"}) Map<String, Object> params,
+                               String message, @Schema(types = {"string", "null"}) String locale) {
     /** Creates a message, substituting its code when the display message is null. */
     public DataFieldMessage {
         if (message == null) message = code;

@@ -49,7 +49,7 @@ logging:
   level:
     org.springframework.security.web.csrf.CsrfFilter: DEBUG
 springdoc:
-  paths-to-match: /api/**, /auth/**, /users/**, /public/**
+  paths-to-match: /api/**, /auth/**, /users/**, /public/**, /games, /games/**
   swagger-ui:
     disable-swagger-default-url: true
 server:

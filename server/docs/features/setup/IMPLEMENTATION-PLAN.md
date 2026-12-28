@@ -33,7 +33,7 @@
 
 ## 4. Create and retrieve API
 
-- Status: steps 1–4 implemented; [M4 steps and agreed contracts](PLAN-M4-STEPS.md). Steps 5–6 remain; Q1–Q4 settled.
+- Status: complete; [M4 steps, agreed contracts, and verification](PLAN-M4-STEPS.md), [API guide](API.md). Q1–Q4 settled.
 
 - Implement setup options, creation, current-game redirect, summary, and full setup.
 - Add separate public game-management and setup services, REST controllers/advice, security, and OpenAPI contracts.
@@ -50,6 +50,8 @@
 - Verify rejected updates preserve configuration, counts, and projections.
 
 ## 6. Advertise, retract, and abandon
+
+- Filtered, sortable, pageable `GET /games` delivered separately; lifecycle writes remain pending.
 
 - Implement advertisement `PUT`/`DELETE`, game `DELETE`, and filtered game listing.
 - Retain abandoned records; release active ownership atomically.

@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @OpenAPIDefinition(
     info = @Info(title = "Firefighters API", version = "0.1.0",
-        description = "REST API for the Firefighters browser game: accounts, login state and public game previews. GET /auth/me initializes the XSRF-TOKEN cookie. Copy its current value into the X-XSRF-TOKEN header for mutations."),
+        description = "REST API for the Firefighters browser game: accounts, login state, protected game creation/discovery/configuration, and public game previews. GET /auth/me initializes the XSRF-TOKEN cookie. Copy its current value into the X-XSRF-TOKEN header for mutations."),
     servers = @Server(url = "/", description = "Current server")
 )
 public class OpenApiConfiguration {
@@ -52,6 +52,29 @@ public class OpenApiConfiguration {
                     .schema(new IntegerSchema()))
                 .content(new Content().addMediaType("application/json",
                     new MediaType().schema(new Schema<>().$ref("#/components/schemas/ApiError"))))));
+    }
+
+    /** Preserves nullable enum uses without making shared enum components nullable. */
+    @Bean
+    OpenApiCustomizer nullableEnumChoices() {
+        return api -> {
+            for (Schema<?> schema : api.getComponents().getSchemas().values()) {
+                if (schema.getProperties() == null) continue;
+                for (Schema<?> property : schema.getProperties().values()) {
+                    if (property.getTypes() == null || !property.getTypes().contains("null")) continue;
+                    if (property.get$ref() != null) {
+                        String reference = property.get$ref();
+                        property.set$ref(null);
+                        property.setTypes(null);
+                        property.setType(null);
+                        property.addAnyOfItem(new Schema<>().$ref(reference));
+                        property.addAnyOfItem(new Schema<>().types(java.util.Set.of("null")));
+                    } else if (property.getEnum() != null && !property.getEnum().contains(null)) {
+                        property.getEnum().add(null);
+                    }
+                }
+            }
+        };
     }
 
     @Bean

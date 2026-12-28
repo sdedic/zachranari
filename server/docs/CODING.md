@@ -26,4 +26,4 @@ Tests must be written for
 - Wheb changing/fixing existing code, minimize the changes. Prefer readability, then change length.
 - Do not refactor existing code unless explicitly required.
 - Report any code smells. Offer to record into BACKLOG.md, if unrelated to current task.
-
+- Declare null-ability by @Mark

@@ -20,7 +20,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Implements configuration preparation, owner-only setup reads, and setup catalog access. */
+/** Implements configuration preparation, phase-authorized setup reads, and setup catalog access. */
 @Service
 public class DefaultGameSetupService implements GameSetupService {
     private final GameRepository games;
@@ -56,8 +56,8 @@ public class DefaultGameSetupService implements GameSetupService {
         }
         if (gameId == null || gameId.isBlank()) throw missingGame();
         var game = games.findById(gameId).orElseThrow(DefaultGameSetupService::missingGame);
-        if (!game.ownerId().equals(requesterId)) {
-            throw failure(Reason.FORBIDDEN, "game.forbidden", "Only the owner can access game setup.");
+        if (!game.ownerId().equals(requesterId) && !game.phase().readableByOthers()) {
+            throw failure(Reason.FORBIDDEN, "game.forbidden", "Only the owner can access private game setup.");
         }
         return new GameSetup(game.version(), game.config());
     }

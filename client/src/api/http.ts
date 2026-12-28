@@ -12,7 +12,7 @@ function csrfToken(): string {
 /** Use this instead of fetch for application API requests. */
 export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
   const url = new URL(path, window.location.origin);
-  const apiPath = /^\/(?:api\/|auth\/|public\/|users\/)/.test(url.pathname);
+  const apiPath = /^\/(?:api\/|auth\/|public\/|users\/|games(?:\/|$))/.test(url.pathname);
   if (url.origin !== window.location.origin || !apiPath) {
     throw new Error('API requests must target this application’s API endpoints.');
   }

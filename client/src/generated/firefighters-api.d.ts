@@ -40,6 +40,18 @@ export interface paths {
      */
     post: operations["create"];
   };
+  "/games": {
+    /**
+     * List visible game summaries
+     * @description Advertised, running, terminated, and abandoned games, plus the caller's own private setup. Filters combine with AND. Offset is the zero-based first result index; size is 1–100. Sort is a flat summary field (default createdAt); direction is asc or desc (default desc); ties use ascending ID. Phase uses lowercase names. Name is a case-insensitive literal substring; minAvailable is inclusive.
+     */
+    get: operations["list_1"];
+    /**
+     * Create a private game setup
+     * @description An empty body uses defaults. With a body, null/blank name uses the default and null difficulty uses the mode default. Ownership and initial human occupancy come from the server; a supplied humans value is ignored.
+     */
+    post: operations["create_1"];
+  };
   "/auth/signup": {
     /**
      * Create a user and queue the initial email confirmation
@@ -73,6 +85,35 @@ export interface paths {
   "/public/games/preview": {
     /** List public game teasers without requiring a login */
     get: operations["preview"];
+  };
+  "/games/{id}": {
+    /** Read an owned or post-advertisement game summary */
+    get: operations["summary"];
+  };
+  "/games/{id}/setup": {
+    /**
+     * Read full game configuration
+     * @description Owners can read any phase. Other confirmed users can read advertised, running, terminated, and abandoned games. Nullable options are saved overrides that inherit defaults, not resolved rules.
+     */
+    get: operations["setup"];
+  };
+  "/games/options/specialists": {
+    /** Read specialist numeric definitions */
+    get: operations["specialists"];
+  };
+  "/games/options/defaults": {
+    /**
+     * Read defaults for a mode and optional difficulty
+     * @description Omitted level uses the mode's configured default difficulty.
+     */
+    get: operations["defaults"];
+  };
+  "/games/current": {
+    /**
+     * Locate the caller's active game without creating one
+     * @description Follow Location with GET to read the summary. No response body or state change.
+     */
+    get: operations["current"];
   };
   "/auth/me": {
     /**
@@ -197,6 +238,69 @@ export interface components {
       token?: string;
       password?: string;
     };
+    /** @enum {string} */
+    AiPolicy: "REPLACE" | "STRICT" | "AUTOFILL";
+    /** @enum {string} */
+    Difficulty: "FAMILY" | "BASIC" | "ADVANCED" | "HERO";
+    /** @enum {string} */
+    GameMode: "FAMILY" | "REGULAR";
+    GameSettings: {
+      name?: string | null;
+      /** Format: int32 */
+      players: number;
+      /** Format: int32 */
+      humans: number;
+      /** Format: int32 */
+      aiCount: number;
+      aiPolicy: components["schemas"]["AiPolicy"];
+      /** Format: int32 */
+      firefighters: number;
+      mode: components["schemas"]["GameMode"];
+      difficulty?: components["schemas"]["Difficulty"] | null;
+      randomRoles: boolean;
+    };
+    DataFieldMessage: {
+      code?: string;
+      field?: string;
+      params?: {
+        [key: string]: unknown;
+      } | null;
+      message?: string;
+      locale?: string | null;
+    };
+    GameFailureResponse: {
+      code: string;
+      message: string;
+      issues: components["schemas"]["DataFieldMessage"][];
+      /** @description Existing active game for game.activeOwnership; omitted for other failures. */
+      data?: components["schemas"]["GameSummary"];
+    };
+    /** @enum {string} */
+    GamePhase: "setup" | "advertised" | "running" | "terminated" | "abandoned";
+    GameSummary: {
+      id: string;
+      ownerId: string;
+      phase: components["schemas"]["GamePhase"];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      name: string | null;
+      /** Format: int32 */
+      players: number;
+      /** Format: int32 */
+      humans: number;
+      /** Format: int32 */
+      aiCount: number;
+      aiPolicy: components["schemas"]["AiPolicy"];
+      /** Format: int32 */
+      firefighters: number;
+      mode: components["schemas"]["GameMode"];
+      difficulty: components["schemas"]["Difficulty"] | null;
+      randomRoles: boolean;
+      /** Format: int32 */
+      available: number;
+    };
     Registration: {
       username?: string;
       password?: string;
@@ -232,6 +336,97 @@ export interface components {
       id?: string;
       title?: string;
       description?: string;
+    };
+    /** @enum {string} */
+    GameSortField: "id" | "ownerId" | "phase" | "createdAt" | "updatedAt" | "name" | "players" | "humans" | "aiCount" | "aiPolicy" | "firefighters" | "mode" | "difficulty" | "randomRoles" | "available";
+    /** @enum {string} */
+    SortDirection: "asc" | "desc";
+    GamePage: {
+      content: components["schemas"]["GameSummary"][];
+      /** Format: int64 */
+      offset: number;
+      /** Format: int32 */
+      size: number;
+      /** Format: int64 */
+      totalElements: number;
+    };
+    GameConfig: {
+      core: components["schemas"]["GameSettings"];
+      options: components["schemas"]["RuleOptions"];
+    };
+    GameSetup: {
+      /** Format: int64 */
+      version: number;
+      core: components["schemas"]["GameSettings"];
+      options: components["schemas"]["RuleOptions"];
+    };
+    GameplayOptions: {
+      /** @description Null inherits the applicable default. */
+      specialists?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      switching?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      treatment?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      vehicles?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      transport?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      cannon?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      clearSector?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      hazards?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      hotSpots?: boolean | null;
+      /** @description Null inherits the applicable default. */
+      loseSavedAp?: boolean | null;
+      /**
+       * Format: int32
+       * @description Null inherits the applicable default.
+       */
+      ap?: number | null;
+    };
+    RuleOptions: {
+      setup: components["schemas"]["SetupOptions"];
+      gameplay: components["schemas"]["GameplayOptions"];
+    };
+    SetupOptions: {
+      /** @description Null inherits the applicable default. */
+      roles?: string[] | null;
+      /**
+       * Format: int32
+       * @description Null inherits the applicable default.
+       */
+      hazardCount?: number | null;
+      /**
+       * Format: int32
+       * @description Null inherits the applicable default.
+       */
+      explosions?: number | null;
+      /**
+       * Format: int32
+       * @description Null inherits the applicable default.
+       */
+      hotspotCount?: number | null;
+      /**
+       * Format: int32
+       * @description Null inherits the applicable default.
+       */
+      reserveHotSpots?: number | null;
+    };
+    Specialist: {
+      id?: string;
+      /** Format: int32 */
+      generalAp?: number;
+      /** Format: int32 */
+      bonusAp?: number;
+      /** Format: int32 */
+      extinguishingMultiplier?: number;
+      /** Format: int32 */
+      demolitionAp?: number | null;
+      /** Format: int32 */
+      cannonAp?: number | null;
     };
     /** @enum {string} */
     AuthenticationState: "ANONYMOUS" | "REGISTRATION_PENDING" | "AUTHENTICATED";
@@ -449,6 +644,79 @@ export interface operations {
     };
   };
   /**
+   * List visible game summaries
+   * @description Advertised, running, terminated, and abandoned games, plus the caller's own private setup. Filters combine with AND. Offset is the zero-based first result index; size is 1–100. Sort is a flat summary field (default createdAt); direction is asc or desc (default desc); ties use ascending ID. Phase uses lowercase names. Name is a case-insensitive literal substring; minAvailable is inclusive.
+   */
+  list_1: {
+    parameters: {
+      query?: {
+        offset?: number;
+        size?: number;
+        sort?: components["schemas"]["GameSortField"];
+        direction?: components["schemas"]["SortDirection"];
+        phase?: components["schemas"]["GamePhase"];
+        ownerId?: string;
+        mode?: components["schemas"]["GameMode"];
+        difficulty?: components["schemas"]["Difficulty"];
+        name?: string;
+        minAvailable?: number;
+      };
+    };
+    responses: {
+      /** @description Filtered summary page and matching totals */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GamePage"];
+        };
+      };
+      /** @description game.invalidInput: correct the parameter named by a required, typeMismatch, or invalidValue field issue */
+      400: {
+        content: {
+          "application/json": components["schemas"]["GameFailureResponse"];
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  /**
+   * Create a private game setup
+   * @description An empty body uses defaults. With a body, null/blank name uses the default and null difficulty uses the mode default. Ownership and initial human occupancy come from the server; a supplied humans value is ignored.
+   */
+  create_1: {
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["GameSettings"];
+      };
+    };
+    responses: {
+      /** @description Created private setup */
+      201: {
+        headers: {
+          /** @description Relative game summary resource; GET this URI */
+          Location: string;
+        };
+        content: {
+          "application/json": components["schemas"]["GameSummary"];
+        };
+      };
+      /** @description Correct game.invalidSettings field issues, or game.invalidInput for malformed JSON, before resubmitting */
+      400: {
+        content: {
+          "application/json": components["schemas"]["GameFailureResponse"];
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      /** @description game.activeOwnership: continue with the existing GameSummary in data instead of creating another active game */
+      409: {
+        content: {
+          "application/json": components["schemas"]["GameFailureResponse"];
+        };
+      };
+    };
+  };
+  /**
    * Create a user and queue the initial email confirmation
    * @description Returns the user resource location. Log in to establish a restricted session before verification.
    */
@@ -594,6 +862,122 @@ export interface operations {
       200: {
         content: {
           "*/*": components["schemas"]["GamePreview"][];
+        };
+      };
+    };
+  };
+  /** Read an owned or post-advertisement game summary */
+  summary: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      /** @description Flat game summary */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GameSummary"];
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      /** @description game.notFound: the requested game does not exist */
+      404: {
+        content: {
+          "application/json": components["schemas"]["GameFailureResponse"];
+        };
+      };
+    };
+  };
+  /**
+   * Read full game configuration
+   * @description Owners can read any phase. Other confirmed users can read advertised, running, terminated, and abandoned games. Nullable options are saved overrides that inherit defaults, not resolved rules.
+   */
+  setup: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      /** @description Versioned configuration with nullable overrides */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GameSetup"];
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      /** @description game.notFound: the requested game does not exist */
+      404: {
+        content: {
+          "application/json": components["schemas"]["GameFailureResponse"];
+        };
+      };
+    };
+  };
+  /** Read specialist numeric definitions */
+  specialists: {
+    responses: {
+      /** @description ID-sorted specialist definitions */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Specialist"][];
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  /**
+   * Read defaults for a mode and optional difficulty
+   * @description Omitted level uses the mode's configured default difficulty.
+   */
+  defaults: {
+    parameters: {
+      query: {
+        mode: components["schemas"]["GameMode"];
+        level?: components["schemas"]["Difficulty"];
+      };
+    };
+    responses: {
+      /** @description Resolved configuration defaults */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GameConfig"];
+        };
+      };
+      /** @description game.invalidInput: supply mode and correct the query parameter named in issues */
+      400: {
+        content: {
+          "application/json": components["schemas"]["GameFailureResponse"];
+        };
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  /**
+   * Locate the caller's active game without creating one
+   * @description Follow Location with GET to read the summary. No response body or state change.
+   */
+  current: {
+    responses: {
+      /** @description Active owned game */
+      303: {
+        headers: {
+          /** @description Relative game summary resource; GET this URI */
+          Location: string;
+        };
+        content: never;
+      };
+      401: components["responses"]["AuthenticationRequired"];
+      403: components["responses"]["Forbidden"];
+      /** @description game.noActiveGame: no active owned game exists; POST /games to create one */
+      404: {
+        content: {
+          "application/json": components["schemas"]["GameFailureResponse"];
         };
       };
     };

@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
   title: Firefighters API
-  description: "REST API for the Firefighters browser game: accounts, login state\
-    \ and public game previews. GET /auth/me initializes the XSRF-TOKEN cookie. Copy\
-    \ its current value into the X-XSRF-TOKEN header for mutations."
+  description: "REST API for the Firefighters browser game: accounts, login state,\
+    \ protected game creation/discovery/configuration, and public game previews. GET\
+    \ /auth/me initializes the XSRF-TOKEN cookie. Copy its current value into the\
+    \ X-XSRF-TOKEN header for mutations."
   version: 0.1.0
 servers:
 - url: /
@@ -218,6 +219,144 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "401":
           $ref: "#/components/responses/AuthenticationRequired"
+  /games:
+    get:
+      tags:
+      - game-controller
+      summary: List visible game summaries
+      description: "Advertised, running, terminated, and abandoned games, plus the\
+        \ caller's own private setup. Filters combine with AND. Offset is the zero-based\
+        \ first result index; size is 1–100. Sort is a flat summary field (default\
+        \ createdAt); direction is asc or desc (default desc); ties use ascending\
+        \ ID. Phase uses lowercase names. Name is a case-insensitive literal substring;\
+        \ minAvailable is inclusive."
+      operationId: list_1
+      parameters:
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      - name: sort
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/GameSortField"
+          default: createdAt
+      - name: direction
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/SortDirection"
+          default: desc
+      - name: phase
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/GamePhase"
+      - name: ownerId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: mode
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/GameMode"
+      - name: difficulty
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/Difficulty"
+      - name: name
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: minAvailable
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 0
+      responses:
+        "200":
+          description: Filtered summary page and matching totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GamePage"
+        "400":
+          description: "game.invalidInput: correct the parameter named by a required,\
+            \ typeMismatch, or invalidValue field issue"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameFailureResponse"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags:
+      - game-controller
+      summary: Create a private game setup
+      description: "An empty body uses defaults. With a body, null/blank name uses\
+        \ the default and null difficulty uses the mode default. Ownership and initial\
+        \ human occupancy come from the server; a supplied humans value is ignored."
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GameSettings"
+      responses:
+        "201":
+          description: Created private setup
+          headers:
+            Location:
+              description: Relative game summary resource; GET this URI
+              required: true
+              style: simple
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameSummary"
+        "400":
+          description: "Correct game.invalidSettings field issues, or game.invalidInput\
+            \ for malformed JSON, before resubmitting"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameFailureResponse"
+        "409":
+          description: "game.activeOwnership: continue with the existing GameSummary\
+            \ in data instead of creating another active game"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameFailureResponse"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /auth/signup:
     post:
       tags:
@@ -394,6 +533,152 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/GamePreview"
+  /games/{id}:
+    get:
+      tags:
+      - game-controller
+      summary: Read an owned or post-advertisement game summary
+      operationId: summary
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Flat game summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameSummary"
+        "404":
+          description: "game.notFound: the requested game does not exist"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameFailureResponse"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /games/{id}/setup:
+    get:
+      tags:
+      - game-setup-controller
+      summary: Read full game configuration
+      description: "Owners can read any phase. Other confirmed users can read advertised,\
+        \ running, terminated, and abandoned games. Nullable options are saved overrides\
+        \ that inherit defaults, not resolved rules."
+      operationId: setup
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Versioned configuration with nullable overrides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameSetup"
+        "404":
+          description: "game.notFound: the requested game does not exist"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameFailureResponse"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /games/options/specialists:
+    get:
+      tags:
+      - game-setup-controller
+      summary: Read specialist numeric definitions
+      operationId: specialists
+      responses:
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "200":
+          description: ID-sorted specialist definitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Specialist"
+  /games/options/defaults:
+    get:
+      tags:
+      - game-setup-controller
+      summary: Read defaults for a mode and optional difficulty
+      description: Omitted level uses the mode's configured default difficulty.
+      operationId: defaults
+      parameters:
+      - name: mode
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/GameMode"
+      - name: level
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/Difficulty"
+      responses:
+        "200":
+          description: Resolved configuration defaults
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameConfig"
+        "400":
+          description: "game.invalidInput: supply mode and correct the query parameter\
+            \ named in issues"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameFailureResponse"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /games/current:
+    get:
+      tags:
+      - game-controller
+      summary: Locate the caller's active game without creating one
+      description: Follow Location with GET to read the summary. No response body
+        or state change.
+      operationId: current
+      responses:
+        "303":
+          description: Active owned game
+          headers:
+            Location:
+              description: Relative game summary resource; GET this URI
+              required: true
+              style: simple
+              schema:
+                type: string
+                format: uri-reference
+        "404":
+          description: "game.noActiveGame: no active owned game exists; POST /games\
+            \ to create one"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameFailureResponse"
+        "401":
+          $ref: "#/components/responses/AuthenticationRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /auth/me:
     get:
       tags:
@@ -565,6 +850,166 @@ components:
           type: string
         password:
           type: string
+    AiPolicy:
+      type: string
+      enum:
+      - REPLACE
+      - STRICT
+      - AUTOFILL
+    Difficulty:
+      type: string
+      enum:
+      - FAMILY
+      - BASIC
+      - ADVANCED
+      - HERO
+    GameMode:
+      type: string
+      enum:
+      - FAMILY
+      - REGULAR
+    GameSettings:
+      type: object
+      properties:
+        name:
+          type:
+          - string
+          - "null"
+        players:
+          type: integer
+          format: int32
+        humans:
+          type: integer
+          format: int32
+        aiCount:
+          type: integer
+          format: int32
+        aiPolicy:
+          $ref: "#/components/schemas/AiPolicy"
+        firefighters:
+          type: integer
+          format: int32
+        mode:
+          $ref: "#/components/schemas/GameMode"
+        difficulty:
+          anyOf:
+          - $ref: "#/components/schemas/Difficulty"
+          - type: "null"
+        randomRoles:
+          type: boolean
+      required:
+      - aiCount
+      - aiPolicy
+      - firefighters
+      - humans
+      - mode
+      - players
+      - randomRoles
+    DataFieldMessage:
+      type: object
+      properties:
+        code:
+          type: string
+        field:
+          type: string
+        params:
+          type:
+          - object
+          - "null"
+          additionalProperties: {}
+        message:
+          type: string
+        locale:
+          type:
+          - string
+          - "null"
+    GameFailureResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataFieldMessage"
+        data:
+          $ref: "#/components/schemas/GameSummary"
+          description: Existing active game for game.activeOwnership; omitted for
+            other failures.
+      required:
+      - code
+      - issues
+      - message
+    GamePhase:
+      type: string
+      enum:
+      - setup
+      - advertised
+      - running
+      - terminated
+      - abandoned
+    GameSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        ownerId:
+          type: string
+        phase:
+          $ref: "#/components/schemas/GamePhase"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        name:
+          type:
+          - string
+          - "null"
+        players:
+          type: integer
+          format: int32
+        humans:
+          type: integer
+          format: int32
+        aiCount:
+          type: integer
+          format: int32
+        aiPolicy:
+          $ref: "#/components/schemas/AiPolicy"
+        firefighters:
+          type: integer
+          format: int32
+        mode:
+          $ref: "#/components/schemas/GameMode"
+        difficulty:
+          anyOf:
+          - $ref: "#/components/schemas/Difficulty"
+          - type: "null"
+        randomRoles:
+          type: boolean
+        available:
+          type: integer
+          format: int32
+      required:
+      - aiCount
+      - aiPolicy
+      - available
+      - createdAt
+      - difficulty
+      - firefighters
+      - humans
+      - id
+      - mode
+      - name
+      - ownerId
+      - phase
+      - players
+      - randomRoles
+      - updatedAt
     Registration:
       type: object
       properties:
@@ -616,6 +1061,201 @@ components:
           type: string
         description:
           type: string
+    GameSortField:
+      type: string
+      enum:
+      - id
+      - ownerId
+      - phase
+      - createdAt
+      - updatedAt
+      - name
+      - players
+      - humans
+      - aiCount
+      - aiPolicy
+      - firefighters
+      - mode
+      - difficulty
+      - randomRoles
+      - available
+    SortDirection:
+      type: string
+      enum:
+      - asc
+      - desc
+    GamePage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameSummary"
+        offset:
+          type: integer
+          format: int64
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+      required:
+      - content
+      - offset
+      - size
+      - totalElements
+    GameConfig:
+      type: object
+      properties:
+        core:
+          $ref: "#/components/schemas/GameSettings"
+        options:
+          $ref: "#/components/schemas/RuleOptions"
+      required:
+      - core
+      - options
+    GameSetup:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        core:
+          $ref: "#/components/schemas/GameSettings"
+        options:
+          $ref: "#/components/schemas/RuleOptions"
+      required:
+      - core
+      - options
+      - version
+    GameplayOptions:
+      type: object
+      properties:
+        specialists:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        switching:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        treatment:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        vehicles:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        transport:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        cannon:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        clearSector:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        hazards:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        hotSpots:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        loseSavedAp:
+          type:
+          - boolean
+          - "null"
+          description: Null inherits the applicable default.
+        ap:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: Null inherits the applicable default.
+    RuleOptions:
+      type: object
+      properties:
+        setup:
+          $ref: "#/components/schemas/SetupOptions"
+        gameplay:
+          $ref: "#/components/schemas/GameplayOptions"
+      required:
+      - gameplay
+      - setup
+    SetupOptions:
+      type: object
+      properties:
+        roles:
+          type:
+          - array
+          - "null"
+          description: Null inherits the applicable default.
+          items:
+            type: string
+        hazardCount:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: Null inherits the applicable default.
+        explosions:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: Null inherits the applicable default.
+        hotspotCount:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: Null inherits the applicable default.
+        reserveHotSpots:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: Null inherits the applicable default.
+    Specialist:
+      type: object
+      properties:
+        id:
+          type: string
+        generalAp:
+          type: integer
+          format: int32
+        bonusAp:
+          type: integer
+          format: int32
+        extinguishingMultiplier:
+          type: integer
+          format: int32
+        demolitionAp:
+          type:
+          - integer
+          - "null"
+          format: int32
+        cannonAp:
+          type:
+          - integer
+          - "null"
+          format: int32
     AuthenticationState:
       type: string
       enum:

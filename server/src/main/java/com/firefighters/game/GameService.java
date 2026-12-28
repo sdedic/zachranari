@@ -1,6 +1,7 @@
 package com.firefighters.game;
 
 import com.firefighters.setup.GameSettings;
+import org.springframework.data.domain.Sort;
 
 /**
  * Manages game creation, current-game lookup, and authorized overview access.
@@ -26,9 +27,18 @@ public interface GameService {
     GameSummary current(String ownerId);
 
     /**
-     * Returns an owned game's summary in any phase, or an advertised summary for another user.
+     * Returns an owned game's summary in any phase, or a summary at/after advertisement for another confirmed user.
      * @throws GameException for absent requester, missing game, or insufficient access
      */
     GameSummary summary(String requesterId, String gameId);
+
+    /**
+     * Lists games at/after advertisement and the caller's own games in any phase, applying filters before paging.
+     * Null filters select all visible games. Offset is the zero-based first result index; size is 1–100.
+     * Null or unsorted sorting uses createdAt descending. Sort properties are flat summary fields; an ID tie-breaker ensures deterministic ordering.
+     * @throws GameException for absent requester, negative offset, size outside 1–100, unsupported sorting,
+     *     or a negative minimum availability
+     */
+    GameListing list(String requesterId, GameFilter filter, long offset, int size, Sort sort);
 
 }

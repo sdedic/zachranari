@@ -11,7 +11,7 @@ export default defineConfig({
     host: '127.0.0.1',
     proxy: {
       '^/web/(?:resources|private)(?:/|$)': 'http://localhost:8080',
-      '^/(?:auth|users|public)(?:/|$)': 'http://localhost:8080',
+      '^/(?:auth|users|public|games)(?:/|[?]|$)': 'http://localhost:8080',
       '/api': 'http://localhost:8080',
       '/swagger-ui': 'http://localhost:8080',
       '/v3/api-docs': 'http://localhost:8080',

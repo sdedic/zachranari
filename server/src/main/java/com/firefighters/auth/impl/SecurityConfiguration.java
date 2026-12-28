@@ -103,7 +103,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/users/*/confirmations").authenticated()
                 .requestMatchers(HttpMethod.GET, "/users/*").authenticated()
                 .requestMatchers("/users/**").hasRole("PLAYER")
-                .requestMatchers("/api/**").hasRole("PLAYER")
+                .requestMatchers("/games", "/games/**", "/api/**").hasRole("PLAYER")
                 .requestMatchers("/", "/index.html", "/favicon.ico", "/error",
                     "/actuator/health", "/actuator/health/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                 .anyRequest().denyAll())

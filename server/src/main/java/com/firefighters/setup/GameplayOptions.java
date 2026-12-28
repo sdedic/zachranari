@@ -1,5 +1,7 @@
 package com.firefighters.setup;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /** Mutable gameplay rules used by {@link RuleOptions}; null leaves inherit. */
 public class GameplayOptions {
     private Boolean specialists;
@@ -33,6 +35,7 @@ public class GameplayOptions {
     }
 
     /** Enable specialist assignments. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getSpecialists() { return specialists; }
 
     /** Sets specialists; null restores inheritance. */
@@ -42,6 +45,7 @@ public class GameplayOptions {
     }
 
     /** Allow changing specialization. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getSwitching() { return switching; }
 
     /** Sets switching; null restores inheritance. */
@@ -51,6 +55,7 @@ public class GameplayOptions {
     }
 
     /** Enable medic treatment and escorting treated victims. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getTreatment() { return treatment; }
 
     /** Sets treatment; null restores inheritance. */
@@ -60,6 +65,7 @@ public class GameplayOptions {
     }
 
     /** Enable vehicles. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getVehicles() { return vehicles; }
 
     /** Sets vehicles; null restores inheritance. */
@@ -69,6 +75,7 @@ public class GameplayOptions {
     }
 
     /** Enable vehicle transport. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getTransport() { return transport; }
 
     /** Sets transport; null restores inheritance. */
@@ -78,6 +85,7 @@ public class GameplayOptions {
     }
 
     /** Enable the water cannon. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getCannon() { return cannon; }
 
     /** Sets cannon; null restores inheritance. */
@@ -87,6 +95,7 @@ public class GameplayOptions {
     }
 
     /** Require a sector without firefighters for the cannon. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getClearSector() { return clearSector; }
 
     /** Sets clearSector; null restores inheritance. */
@@ -96,6 +105,7 @@ public class GameplayOptions {
     }
 
     /** Enable hazardous materials. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getHazards() { return hazards; }
 
     /** Sets hazards; null restores inheritance. */
@@ -105,6 +115,7 @@ public class GameplayOptions {
     }
 
     /** Enable hot spots. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getHotSpots() { return hotSpots; }
 
     /** Sets hotSpots; null restores inheritance. */
@@ -114,6 +125,7 @@ public class GameplayOptions {
     }
 
     /** Lose saved AP on injury. */
+    @Schema(types = {"boolean", "null"}, description = "Null inherits the applicable default.")
     public Boolean getLoseSavedAp() { return loseSavedAp; }
 
     /** Sets loseSavedAp; null restores inheritance. */
@@ -123,6 +135,7 @@ public class GameplayOptions {
     }
 
     /** Game-wide general AP override; null can retain specialist-specific AP. */
+    @Schema(types = {"integer", "null"}, description = "Null inherits the applicable default.")
     public Integer getAp() { return ap; }
 
     /** Sets ap; null restores inheritance. */
