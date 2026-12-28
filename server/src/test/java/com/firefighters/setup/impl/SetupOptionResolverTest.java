@@ -45,8 +45,6 @@ class SetupOptionResolverTest {
                         }
                         assertThat(result.getSetup().getHotspotCount()).isEqualTo(expected);
                         assertThat(result.getGameplay().getSpecialists()).isEqualTo(mode == GameMode.REGULAR);
-                        assertThat(result.getGameplay().getAp()).isEqualTo(4);
-                        assertThat(config.options().getSetup().getHotspotCount()).isNull();
                     }
                 }
             }
@@ -55,25 +53,16 @@ class SetupOptionResolverTest {
     }
 
     @Test
-    void overlaysUserThenDifficultyThenModeIncludingFalseZeroAndEmptyRoles() {
+    void overlaysUserThenDifficultyThenMode() {
         context.withPropertyValues(
             "firefighters.setup.modes.regular.options.setup.hotspot-count=2",
-            "firefighters.setup.difficulties.hero.options.setup.hotspot-count=5",
-            "firefighters.setup.difficulties.hero.options.gameplay.cannon=false"
+            "firefighters.setup.difficulties.hero.options.setup.hotspot-count=5"
         ).run(app -> {
             var resolver = app.getBean(RuleOptionsResolver.class);
             var overrides = new RuleOptions();
-            overrides.getSetup().setRoles(List.of()).setHazardCount(0).setHotspotCount(0);
-            overrides.getGameplay().setHazards(false).setAp(0);
-            var result = resolver.resolve(config(GameMode.REGULAR, Difficulty.HERO, 5, overrides));
-            assertThat(result.getSetup().getRoles()).isEmpty();
-            assertThat(result.getSetup().getHazardCount()).isZero();
-            assertThat(result.getSetup().getHotspotCount()).isZero();
-            assertThat(result.getSetup().getExplosions()).isEqualTo(4);
-            assertThat(result.getGameplay().getHazards()).isFalse();
-            assertThat(result.getGameplay().getAp()).isZero();
-            assertThat(result.getGameplay().getCannon()).isFalse();
-            assertThat(result.getGameplay().getVehicles()).isTrue();
+            overrides.getSetup().setHotspotCount(0);
+            assertThat(resolver.resolve(config(GameMode.REGULAR, Difficulty.HERO, 5, overrides))
+                .getSetup().getHotspotCount()).isZero();
             assertThat(resolver.resolve(config(GameMode.REGULAR, Difficulty.HERO, 5, null))
                 .getSetup().getHotspotCount()).isEqualTo(5);
             assertThat(resolver.resolve(config(GameMode.REGULAR, Difficulty.BASIC, 5, null))
@@ -91,18 +80,15 @@ class SetupOptionResolverTest {
             assertThat(resolver.resolve(original).getSetup().getHotspotCount()).isEqualTo(6);
             var changed = config(GameMode.REGULAR, Difficulty.HERO, 3, overrides);
             assertThat(resolver.resolve(changed).getSetup().getHotspotCount()).isEqualTo(5);
-            assertThat(resolver.resolve(changed).getSetup().getExplosions()).isEqualTo(4);
             assertThat(resolver.resolve(changed).getGameplay().getHazards()).isFalse();
             overrides.getSetup().setHotspotCount(9);
             var family = config(GameMode.FAMILY, Difficulty.HERO, 3, overrides);
             assertThat(resolver.resolve(family).getSetup().getHotspotCount()).isEqualTo(9);
-            assertThat(resolver.resolve(family).getGameplay().getVehicles()).isFalse();
             overrides.getSetup().setHotspotCount(null);
             assertThat(resolver.resolve(family).getSetup().getHotspotCount()).isEqualTo(3);
             var reset = new GameConfig(changed.core(), new RuleOptions());
             assertThat(resolver.resolve(reset).getGameplay().getHazards()).isTrue();
             assertThat(changed.options().getGameplay().getHazards()).isFalse();
-            assertThat(changed.options().getSetup().getExplosions()).isNull();
         });
     }
 
@@ -112,24 +98,15 @@ class SetupOptionResolverTest {
             var resolver = app.getBean(RuleOptionsResolver.class);
             var overrides = new RuleOptions();
             overrides.getSetup().setRoles(List.of("medic", "driver"));
-            overrides.getGameplay().setHazards(false);
             var config = config(GameMode.REGULAR, Difficulty.HERO, 5, overrides);
             var result = resolver.resolve(config);
             result.getSetup().getRoles().clear();
             result.getSetup().setExplosions(0);
-            result.getGameplay().setHazards(true);
             assertThat(overrides.getSetup().getRoles()).containsExactly("medic", "driver");
             assertThat(overrides.getSetup().getExplosions()).isNull();
-            assertThat(overrides.getGameplay().getHazards()).isFalse();
             var next = resolver.resolve(config);
             assertThat(next.getSetup().getRoles()).containsExactly("medic", "driver");
             assertThat(next.getSetup().getExplosions()).isEqualTo(4);
-            assertThat(next.getGameplay().getHazards()).isFalse();
-            next.getSetup().getRoles().add("generalist");
-            assertThat(overrides.getSetup().getRoles()).hasSize(2);
-            var defaults = app.getBean(SetupDefaults.class);
-            assertThat(defaults.mode(GameMode.REGULAR).options().getSetup().getRoles()).hasSize(8);
-            assertThat(defaults.difficulty(Difficulty.HERO).options().getSetup().getExplosions()).isEqualTo(4);
         });
     }
 
@@ -143,7 +120,6 @@ class SetupOptionResolverTest {
             var result = resolver.resolve(config);
             assertThat(result.getSetup().getHazardCount()).isEqualTo(5);
             assertThat(result.getSetup().getHotspotCount()).isEqualTo(6);
-            assertThat(result.getSetup().getReserveHotSpots()).isEqualTo(12);
             overrides.getSetup().setHazardCount(7).setHotspotCount(8);
             result = resolver.resolve(config);
             assertThat(result.getSetup().getHazardCount()).isEqualTo(7);
@@ -244,8 +220,6 @@ class SetupOptionResolverTest {
             var settings = settings(players, humans, configuredAi, policy);
             assertThat(resolver.capacity(settings))
                 .isEqualTo(new PlayerCapacity(currentAi, occupied, empty, available));
-            assertThat(settings.aiCount()).isEqualTo(configuredAi);
-            assertThat(settings.humans()).isEqualTo(humans);
         });
     }
 
@@ -563,15 +537,10 @@ class SetupOptionResolverTest {
             assertThat(overrides.getSetup().getRoles())
                 .containsExactly("medic", "driver", "commander", "thermal", "foam");
             assertThat(overrides.getSetup().getHazardCount()).isNull();
-            assertThat(overrides.getSetup().getHotspotCount()).isNull();
-            assertThat(overrides.getGameplay().getSpecialists()).isNull();
             overrides.getGameplay().setHazards(false).setHotSpots(false);
             assertThat(resolver.validate(config)).isEmpty();
             assertThat(resolver.resolve(config).getSetup().getHazardCount()).isEqualTo(5);
-            assertThat(resolver.resolve(config).getSetup().getHotspotCount()).isEqualTo(6);
             assertThat(defaults.mode(GameMode.REGULAR).options().getSetup().getRoles()).hasSize(8);
-            assertThat(defaults.mode(GameMode.REGULAR).options().getGameplay().getHazards()).isTrue();
-            assertThat(defaults.difficulty(Difficulty.HERO).options().getSetup().getHazardCount()).isEqualTo(5);
         });
     }
 

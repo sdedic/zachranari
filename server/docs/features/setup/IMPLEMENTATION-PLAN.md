@@ -33,7 +33,7 @@
 
 ## 4. Create and retrieve API
 
-- Status: steps 1–3 implemented; [M4 steps and agreed contracts](PLAN-M4-STEPS.md). Steps 4–6 remain; Q1–Q4 settled.
+- Status: steps 1–4 implemented; [M4 steps and agreed contracts](PLAN-M4-STEPS.md). Steps 5–6 remain; Q1–Q4 settled.
 
 - Implement setup options, creation, current-game redirect, summary, and full setup.
 - Add separate public game-management and setup services, REST controllers/advice, security, and OpenAPI contracts.

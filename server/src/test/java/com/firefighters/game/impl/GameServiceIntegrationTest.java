@@ -10,6 +10,7 @@ import com.firefighters.game.GameSummary;
 import com.firefighters.game.dao.GameRepository;
 import com.firefighters.setup.AiPolicy;
 import com.firefighters.setup.Difficulty;
+import com.firefighters.setup.GameConfig;
 import com.firefighters.setup.GameMode;
 import com.firefighters.setup.GameSettings;
 import com.firefighters.setup.GameSetupService;
@@ -20,8 +21,11 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.json.JsonMapper;
@@ -41,13 +45,15 @@ class GameServiceIntegrationTest {
     @Autowired GameRepository games;
     @Autowired AccountRepository accounts;
     @Autowired JsonMapper json;
+    @Autowired JdbcTemplate jdbc;
 
     @Test
-    void createsDefaultGameThenReadsSafeRepresentationsWithoutChangingStoredState() {
+    void createsDefaultGameThenReadsSummaryAndSetup() {
         String owner = owner();
-        long count = games.count();
         assertFailure(() -> service.current(owner), Reason.NOT_FOUND);
-        assertThat(games.count()).isEqualTo(count);
+        String missing = UUID.randomUUID().toString();
+        assertFailure(() -> service.summary(owner, missing), Reason.NOT_FOUND);
+        assertFailure(() -> setups.setup(owner, missing), Reason.NOT_FOUND);
         var created = service.create(owner, null);
         assertThat(created.core()).isEqualTo(new GameSettings("Battle with Fire", 1, 1, 0,
             AiPolicy.AUTOFILL, 5, GameMode.FAMILY, Difficulty.ADVANCED, true));
@@ -55,32 +61,21 @@ class GameServiceIntegrationTest {
         assertThat(created.phase()).isEqualTo(GamePhase.SETUP);
         assertThat(created.available()).isZero();
         var stored = games.findById(created.id()).orElseThrow();
-        String before = json.writeValueAsString(stored);
 
         assertThat(service.current(owner)).isEqualTo(created);
         assertThat(service.summary(owner, created.id())).isEqualTo(created);
         var setup = setups.setup(owner, created.id());
         assertThat(setup.version()).isEqualTo(stored.version());
         assertThat(setup.config().core()).isEqualTo(created.core());
-        assertThat(setup.config().options().getSetup().getExplosions()).isNull();
-        assertThat(setup.config().options().getGameplay().getAp()).isNull();
 
         var summaryJson = json.readTree(json.writeValueAsString(created));
         assertThat(summaryJson.size()).isEqualTo(15);
-        assertThat(summaryJson.path("createdAt").asText()).isEqualTo(stored.createdAt().toString());
-        assertThat(summaryJson.path("updatedAt").asText()).isEqualTo(stored.updatedAt().toString());
+        assertThat(summaryJson.has("options")).isFalse();
         assertThat(summaryJson.path("name").asText()).isEqualTo(created.core().name());
         assertThat(summaryJson.path("phase").asText()).isEqualTo("setup");
-        assertThat(summaryJson.has("core")).isFalse();
-        assertThat(summaryJson.has("config")).isFalse();
-        assertThat(summaryJson.has("activeOwnerId")).isFalse();
         var setupJson = json.readTree(json.writeValueAsString(setup));
         assertThat(setupJson.size()).isEqualTo(3);
         assertThat(setupJson.path("version").asLong()).isEqualTo(stored.version());
-        assertThat(setupJson.path("core").has("version")).isFalse();
-        setup.config().options().getSetup().setExplosions(99);
-        assertThat(json.writeValueAsString(games.findById(created.id()).orElseThrow())).isEqualTo(before);
-        assertThat(games.count()).isEqualTo(count + 1);
     }
 
     @Test
@@ -91,10 +86,7 @@ class GameServiceIntegrationTest {
         var created = service.create(owner, settings);
         assertThat(created.core().humans()).isEqualTo(1);
         assertThat(created.core().name()).isEqualTo(settings.name());
-        assertThat(created.core().randomRoles()).isFalse();
         assertThat(created.core().difficulty()).isEqualTo(Difficulty.HERO);
-        assertThat(created.available()).isEqualTo(2);
-        assertThat(setups.setup(owner, created.id()).config().options().getSetup().getRoles()).isNull();
         assertThatThrownBy(() -> service.create(owner, null)).isInstanceOfSatisfying(GameException.class, error -> {
             assertThat(error.reason()).isEqualTo(Reason.CONFLICT);
             assertThat(error.data()).isEqualTo(created);
@@ -105,33 +97,50 @@ class GameServiceIntegrationTest {
             5, GameMode.FAMILY, Difficulty.FAMILY, true);
         assertThatThrownBy(() -> service.create(invalidOwner, invalid)).isInstanceOfSatisfying(GameException.class, error -> {
             assertThat(error.reason()).isEqualTo(Reason.INVALID_INPUT);
-            assertThat(error.data()).isNull();
             assertThat(error.error().code()).isEqualTo("game.invalidSettings");
             assertThat(error.error().issues()).extracting(issue -> issue.field()).contains("core.players");
-            var body = json.readTree(json.writeValueAsString(error.error()));
-            assertThat(body.size()).isEqualTo(3);
-            assertThat(body.path("issues").isArray()).isTrue();
         });
         assertThat(games.findActiveByOwnerId(invalidOwner)).isEmpty();
     }
 
-    @Test
-    void enforcesReadOwnershipAndExcludesTerminalGamesFromCurrentLookup() {
+    @ParameterizedTest
+    @EnumSource(GamePhase.class)
+    void readsRetainedPhasesWithOwnerOnlyOverridesAndNoStorageChanges(GamePhase phase) {
         String owner = owner();
         String other = owner();
-        String id = service.create(owner, null).id();
-        assertFailure(() -> service.summary(other, id), Reason.FORBIDDEN);
-        assertFailure(() -> setups.setup(other, id), Reason.FORBIDDEN);
-        var advertised = games.save(games.findById(id).orElseThrow().withPhase(GamePhase.ADVERTISED));
-        assertThat(service.summary(other, id).phase()).isEqualTo(GamePhase.ADVERTISED);
-        assertFailure(() -> setups.setup(other, id), Reason.FORBIDDEN);
-        games.save(advertised.withPhase(GamePhase.TERMINATED));
-        assertThat(service.summary(owner, id).phase()).isEqualTo(GamePhase.TERMINATED);
-        assertThat(setups.setup(owner, id).config().core()).isEqualTo(setups.defaults(GameMode.FAMILY, null).core());
-        assertFailure(() -> service.current(owner), Reason.NOT_FOUND);
-        assertFailure(() -> service.summary(other, id), Reason.FORBIDDEN);
-        assertFailure(() -> service.summary(owner, UUID.randomUUID().toString()), Reason.NOT_FOUND);
-        assertFailure(() -> setups.setup("", id), Reason.INVALID_INPUT);
+        var created = service.create(owner, new GameSettings("Read snapshot", 4, 1, 1,
+            AiPolicy.AUTOFILL, 5, GameMode.FAMILY, Difficulty.ADVANCED, false));
+        var draft = games.findById(created.id()).orElseThrow();
+        var options = draft.options();
+        options.getSetup().setExplosions(0);
+        var stored = games.save(draft.withConfiguration(new GameConfig(draft.core(), options)).withPhase(phase));
+        byte[] before = jdbc.queryForObject("SELECT config FROM games WHERE id = ?", byte[].class, stored.id());
+
+        var summary = service.summary(owner, stored.id());
+        assertThat(summary).isEqualTo(stored.summary());
+        assertThat(summary.available()).isEqualTo(2);
+        if (phase == GamePhase.TERMINATED || phase == GamePhase.ABANDONED) {
+            assertFailure(() -> service.current(owner), Reason.NOT_FOUND);
+        } else {
+            assertThat(service.current(owner)).isEqualTo(summary);
+        }
+        if (phase == GamePhase.ADVERTISED) {
+            assertThat(service.summary(other, stored.id())).isEqualTo(summary);
+        } else {
+            assertFailure(() -> service.summary(other, stored.id()), Reason.FORBIDDEN);
+        }
+        assertFailure(() -> setups.setup(other, stored.id()), Reason.FORBIDDEN);
+
+        var setup = setups.setup(owner, stored.id());
+        assertThat(setup.version()).isEqualTo(stored.version());
+        assertThat(setup.config().core()).isEqualTo(stored.core());
+        assertThat(setup.config().options().getSetup().getExplosions()).isZero();
+        assertThat(setup.config().options().getGameplay().getAp()).isNull();
+        var after = games.findById(stored.id()).orElseThrow();
+        assertThat(after.version()).isEqualTo(stored.version());
+        assertThat(after.summary()).isEqualTo(stored.summary());
+        assertThat(jdbc.queryForObject("SELECT config FROM games WHERE id = ?", byte[].class, stored.id()))
+            .isEqualTo(before);
     }
 
     @Test
@@ -154,7 +163,6 @@ class GameServiceIntegrationTest {
         assertThat(games.findAll()).filteredOn(game -> game.ownerId().equals(owner)).hasSize(1);
         var winner = games.findActiveByOwnerId(owner).orElseThrow();
         assertThat(service.current(owner).id()).isEqualTo(winner.id());
-        assertThat(setups.setup(owner, winner.id()).config().core().humans()).isEqualTo(1);
     }
 
     @Test

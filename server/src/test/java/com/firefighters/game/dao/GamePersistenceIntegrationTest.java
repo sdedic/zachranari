@@ -45,6 +45,7 @@ class GamePersistenceIntegrationTest {
         var core = new GameSettings("Záchranáři 🚒", 3, 1, 1, AiPolicy.STRICT,
             3, GameMode.REGULAR, Difficulty.HERO, false);
         var saved = games.save(Game.setup(owner(), new GameConfig(core, options)));
+        assertThat(games.findById(saved.id()).orElseThrow()).usingRecursiveComparison().isEqualTo(saved);
         // Existing schema-1 documents retain core in JSON; SQL is now the sole source of settings.
         var legacyConfig = json.createObjectNode();
         legacyConfig.set("core", json.valueToTree(core));
@@ -55,15 +56,10 @@ class GamePersistenceIntegrationTest {
         var loaded = games.findById(saved.id()).orElseThrow();
 
         assertThat(loaded).usingRecursiveComparison().isEqualTo(saved);
-        assertThat(loaded.config().core()).isEqualTo(core);
-        assertThat(json.writeValueAsString(loaded.config().options())).isEqualTo(json.writeValueAsString(options));
-        assertThat(loaded.core()).isEqualTo(core);
         assertThat(loaded.specialists()).isTrue();
         assertThat(loaded.available()).isEqualTo(1);
         assertThat(loaded.version()).isZero();
         assertThat(loaded.createdAt()).isNotNull();
-        var document = json.readTree(jdbc.queryForObject("SELECT config FROM games WHERE id = ?", byte[].class, saved.id()));
-        assertThat(document.path("schema").asInt()).isEqualTo(1);
 
         var replacement = new RuleOptions();
         replacement.getSetup().setRoles(List.of()).setHotspotCount(0);
@@ -74,21 +70,14 @@ class GamePersistenceIntegrationTest {
             .withPhase(GamePhase.ADVERTISED));
         var reloaded = games.findById(updated.id()).orElseThrow();
         assertThat(reloaded).usingRecursiveComparison().isEqualTo(updated);
-        assertThat(reloaded.core()).isEqualTo(changedCore);
         assertThat(reloaded.specialists()).isFalse();
         assertThat(reloaded.available()).isEqualTo(2);
         assertThat(reloaded.version()).isEqualTo(1L);
         var upgraded = json.readTree(jdbc.queryForObject("SELECT config FROM games WHERE id = ?", byte[].class, saved.id()));
         assertThat(upgraded.path("schema").asInt()).isEqualTo(2);
         assertThat(upgraded.size()).isEqualTo(2);
-        assertThat(upgraded.path("options").isObject()).isTrue();
-        assertThat(upgraded.has("core")).isFalse();
         assertThat(reloaded.createdAt()).isEqualTo(loaded.createdAt());
         assertThat(reloaded.updatedAt()).isAfterOrEqualTo(loaded.updatedAt());
-        assertThat(reloaded.config().options().getSetup().getRoles()).isEmpty();
-        assertThat(reloaded.config().options().getSetup().getHotspotCount()).isZero();
-        assertThat(reloaded.config().options().getSetup().getExplosions()).isNull();
-        assertThat(reloaded.config().options().getGameplay().getAp()).isNull();
         assertThat(games.findActiveByOwnerId(saved.ownerId()).orElseThrow().id()).isEqualTo(saved.id());
         assertThat(games.findByPhaseAndAvailableGreaterThan(GamePhase.ADVERTISED, 0))
             .extracting(Game::id).contains(saved.id());

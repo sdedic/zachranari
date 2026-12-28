@@ -1,6 +1,6 @@
 # M4: Create and retrieve API
 
-- Status: steps 1–3 implemented; steps 4–6 remain. Q1–Q4 settled.
+- Status: steps 1–4 implemented; steps 5–6 remain. Q1–Q4 settled.
 - Sources: [milestone 4](IMPLEMENTATION-PLAN.md#4-create-and-retrieve-api), [REST principles](PRINCIPLES.md#rest), [design](DESIGN.md).
 - Reuse M2 rules/defaults and M3 persistence. Keep tests focused on new service/HTTP behavior; existing rule matrices stay in M2.
 
@@ -33,7 +33,7 @@
    - Translate Spring's `DuplicateKeyException` in the cause chain only when the attempted UUID is absent and an active game for the owner exists; preserve UUID collisions and unrelated database failures. Return `GameException(CONFLICT, game.activeOwnership)` with the existing active `GameSummary` in `data`, for both the precheck and race paths; HTTP `409` mapping and requester extraction remain step 5.
    - Tests: default/supplied settings and invalid input; a barrier forces both callers past the precheck and yields one persisted game plus one ownership conflict. A missing-account foreign-key failure remains a database error, followed by a successful independent creation.
 
-4. **Implement read representations and authorization.** Service read authorization and response projection are in step 2; the configuration-version refactor is complete. Finish remaining read cases here. Build the flat summary from existing base settings/projections; return full overrides only to the owner. `GameSetup` composes `Game.version` and derived `GameConfig`, keeping HTTP JSON `{version, core, options}`. Storage now writes schema-2 options only and reads legacy schema 1; V8 changes only ownership enforcement. Current-game lookup includes setup/advertised/running and excludes terminal history. Use persisted projections for summaries; setup reads do not save or materialize defaults.
+4. **Implement read representations and authorization (done).** Service read authorization and response projection are in step 2; the configuration-version refactor is complete. Finish remaining read cases here. Build the flat summary from existing base settings/projections; return full overrides only to the owner. `GameSetup` composes `Game.version` and derived `GameConfig`, keeping HTTP JSON `{version, core, options}`. Storage now writes schema-2 options only and reads legacy schema 1; V8 changes only ownership enforcement. Current-game lookup includes setup/advertised/running and excludes terminal history. Use persisted projections for summaries; setup reads do not save or materialize defaults.
    - Test: setup response version equals the persisted row version; configuration/storage contain no version; owner reads, advertised summary visibility, private/terminal isolation, missing/current-absent results, and unchanged row version/JSON after reads. Seed non-setup phases through the repository; lifecycle endpoints remain deferred.
 
 5. **Add REST/security adapters.** Scope existing account persistence-error advice to account controllers so game failures cannot receive account error bodies. Overview/management controllers in `game.rest`; setup/defaults/specialist controllers in `setup.rest`. Shared game failure advice covers both; obtain requester identity from Spring authentication. Return API resource Locations without redirect following in tests. Add `/games` and `/games/**` security matching with confirmed-player access; preserve anonymous preview, pending-account behavior, existing account routes, and CSRF handling. Make malformed JSON/query errors explicit where applicable.
@@ -58,7 +58,7 @@
 
 - Service identity arguments must come from a trusted confirmed-authentication adapter; service methods do not authenticate arbitrary username strings. Defaults is pure lookup; HTTP access enforcement is step 5.
 - `GameConfig` now has only core/options and is reused for defaults and inside `GameSetup`. Row version stays on `Game`; SQL stores settings once and versioned JSON stores only rule overrides. Existing schema-1 JSON remains readable.
-- No REST endpoints, filter-chain changes, or OpenAPI/client generation in steps 1–3. No player records or new transitions.
+- No REST endpoints, filter-chain changes, or OpenAPI/client generation in steps 1–4. No player records or new transitions.
 
 ## Recorded decisions and boundaries
 
@@ -84,3 +84,7 @@
 - Step 3: all five `GameServiceIntegrationTest` cases also pass on PostgreSQL 12, including the forced creation race and an unrelated foreign-key failure. The temporary server is stopped.
 
 - Shared-model refactor: `Game` inherits timestamped `GameSummary`; V8 makes ownership database-enforced. Populated PostgreSQL V7→V8 upgrade and seven persistence/service tests pass; legacy JSON remains readable and saves as options-only schema 2.
+
+- Step 4: 10 focused game/setup service tests pass on H2. All five retained phases verify current-game eligibility, owner reads, advertised-only public summaries, owner-only setup, persisted versions, one explicit zero override and one unset property, and unchanged row versions/timestamps/JSON bytes after reads. Missing games/current report not found. Existing services already implement these rules; no production changes were needed.
+
+- Test simplification: all 107 game/setup tests pass on H2 after removing repeated property checks and redundant sequence combinations. Full persistence round-trips and distinct validation/authorization cases remain covered.

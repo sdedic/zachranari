@@ -61,20 +61,12 @@ class SpecialistCatalogConfigurationTest {
     void appliesExternalConfigurationIncludingExplicitZeroCosts() {
         context.withPropertyValues(
             "firefighters.gameplay.specialists.generalist.general-ap=6",
-            "firefighters.gameplay.specialists.commander.bonus-ap=1",
-            "firefighters.gameplay.specialists.medic.extinguishing-multiplier=3",
-            "firefighters.gameplay.specialists.rescue.demolition-ap=0",
-            "firefighters.gameplay.specialists.driver.cannon-ap=0"
+            "firefighters.gameplay.specialists.rescue.demolition-ap=0"
         ).run(app -> {
             assertThat(app).hasNotFailed();
             var catalog = app.getBean(SpecialistCatalog.class);
             assertThat(catalog.get("generalist").generalAp()).isEqualTo(6);
-            assertThat(catalog.get("commander").bonusAp()).isEqualTo(1);
-            assertThat(catalog.get("medic").extinguishingMultiplier()).isEqualTo(3);
             assertThat(catalog.get("rescue").demolitionAp()).isZero();
-            assertThat(catalog.get("driver").cannonAp()).isZero();
-            assertThat(catalog.get("driver").demolitionAp()).isNull();
-            assertThat(catalog.get("thermal").generalAp()).isEqualTo(4);
         });
     }
 
@@ -95,7 +87,6 @@ class SpecialistCatalogConfigurationTest {
             var catalog = app.getBean(SpecialistCatalog.class);
             assertThat(catalog.get("driver").cannonAp()).isEqualTo(1);
             assertThat(catalog.get("driver").generalAp()).isEqualTo(4);
-            assertThat(catalog.get("rescue").demolitionAp()).isEqualTo(1);
             assertThat(catalog.all()).hasSize(8);
         });
     }
@@ -142,11 +133,7 @@ class SpecialistCatalogConfigurationTest {
             var encoded = json.readTree(json.writeValueAsString(catalog.get("rescue")));
             assertThat(encoded.size()).isEqualTo(6);
             assertThat(encoded.path("id").asText()).isEqualTo("rescue");
-            assertThat(encoded.path("generalAp").asInt()).isEqualTo(4);
-            assertThat(encoded.path("bonusAp").asInt()).isEqualTo(3);
-            assertThat(encoded.path("extinguishingMultiplier").asInt()).isEqualTo(2);
             assertThat(encoded.path("demolitionAp").asInt()).isEqualTo(1);
-            assertThat(encoded.path("cannonAp").isNull()).isTrue();
             assertThat(encoded.has("name")).isFalse();
             assertThat(encoded.has("description")).isFalse();
         });

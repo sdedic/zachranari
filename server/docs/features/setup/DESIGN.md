@@ -35,7 +35,7 @@
 - Controllers supply trusted confirmed identity; each service enforces its own access rules. Setup preparation initializes one human and empty overrides.
 - Reads use stored projections/overrides and never save. Defaults return `GameConfig` resolved for initial base settings; specialist definitions use a separate call. Neither writes.
 - Creation suspends caller transactions and commits its own write transaction. After a unique-key failure rolls back, confirm the attempted UUID is absent and another active game exists for the owner before reporting ownership conflict. Both precheck and race conflicts carry the existing `GameSummary` in `GameException.data`; other failures leave data null. Other database errors propagate.
-- Configuration-version separation is complete; remaining read cases and REST adapters stay in steps 4–6.
+- Read representations and service authorization are complete, including retained phases and storage-preserving reads. REST/security adapters and contract publication remain in steps 5–6.
 
 ## Resolution and defaults
 

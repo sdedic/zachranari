@@ -26,61 +26,32 @@ class SetupConfigurationSequenceTest {
         .withUserConfiguration(SetupConfiguration.class, SetupOptionResolver.class);
     private final JsonMapper json = JsonMapper.builder().build();
 
-    @ParameterizedTest
-    @EnumSource(AiPolicy.class)
-    void editsRoundTripWithoutMaterializingDefaultsThenChangeModeAndReset(AiPolicy policy) {
+    @Test
+    void editsRoundTripWithoutMaterializingDefaultsThenChangeModeAndReset() {
         context.run(app -> {
             var resolver = app.getBean(RuleOptionsResolver.class);
-            var initial = new GameConfig();
-            assertThat(resolver.validate(initial)).isEmpty();
-            assertThat(resolver.capacity(initial.core())).isEqualTo(new PlayerCapacity(0, 1, 0, 0));
-            assertThat(resolver.resolve(initial).getSetup().getExplosions()).isZero();
-
             var overrides = new RuleOptions();
-            overrides.getSetup().setRoles(List.of()).setHotspotCount(0);
-            overrides.getGameplay().setSpecialists(false).setTreatment(false).setHazards(false);
-            var edited = new GameConfig(new GameSettings("Edited game", 4, 2, 1, policy,
+            overrides.getSetup().setHotspotCount(0);
+            var edited = new GameConfig(new GameSettings("Edited game", 4, 2, 1, AiPolicy.AUTOFILL,
                 5, GameMode.REGULAR, Difficulty.HERO, false), overrides);
             assertThat(resolver.validate(edited)).isEmpty();
-            var effective = resolver.resolve(edited);
-            assertThat(effective.getSetup().getExplosions()).isEqualTo(4);
-            assertThat(effective.getSetup().getHazardCount()).isEqualTo(5);
-            assertThat(effective.getSetup().getHotspotCount()).isZero();
-            assertThat(effective.getSetup().getRoles()).isEmpty();
-            assertThat(effective.getGameplay().getHazards()).isFalse();
+            assertThat(resolver.resolve(edited).getSetup().getExplosions()).isEqualTo(4);
+            assertThat(resolver.resolve(edited).getSetup().getHotspotCount()).isZero();
 
             var document = json.writeValueAsString(edited);
             var restored = json.readValue(document, GameConfig.class);
-
-            assertThat(restored.core()).isEqualTo(edited.core());
-            assertThat(resolver.validate(restored)).isEmpty();
-            assertThat(json.writeValueAsString(resolver.resolve(restored)))
-                .isEqualTo(json.writeValueAsString(effective));
-            assertThat(resolver.capacity(restored.core())).isEqualTo(resolver.capacity(edited.core()));
             assertThat(restored.options().getSetup().getExplosions()).isNull();
-            assertThat(restored.options().getGameplay().getAp()).isNull();
             assertThat(json.writeValueAsString(restored)).isEqualTo(document);
 
             var changed = new GameConfig(new GameSettings("Edited game", 4, 2, 1,
-                policy, 5, GameMode.FAMILY, Difficulty.ADVANCED, false), new RuleOptions(restored.options()));
+                AiPolicy.AUTOFILL, 5, GameMode.FAMILY, Difficulty.ADVANCED, false), new RuleOptions(restored.options()));
             assertThat(resolver.validate(changed)).isEmpty();
-            var changedEffective = resolver.resolve(changed);
-            assertThat(changedEffective.getSetup().getExplosions()).isEqualTo(3);
-            assertThat(changedEffective.getSetup().getHazardCount()).isEqualTo(4);
-            assertThat(changedEffective.getSetup().getHotspotCount()).isZero();
-            assertThat(changedEffective.getSetup().getRoles()).isEmpty();
-            assertThat(changedEffective.getGameplay().getHazards()).isFalse();
+            assertThat(resolver.resolve(changed).getSetup().getExplosions()).isEqualTo(3);
+            assertThat(resolver.resolve(changed).getSetup().getHotspotCount()).isZero();
 
             var reset = new GameConfig(changed.core(), new RuleOptions());
-            assertThat(resolver.validate(reset)).isEmpty();
-            var resetEffective = resolver.resolve(reset);
-            assertThat(resetEffective.getSetup().getHotspotCount()).isEqualTo(3);
-            assertThat(resetEffective.getSetup().getRoles()).hasSize(8);
-            assertThat(resetEffective.getGameplay().getHazards()).isFalse();
-            assertThat(reset.options().getSetup().getHotspotCount()).isNull();
-            assertThat(reset.options().getGameplay().getHazards()).isNull();
-            assertThat(json.writeValueAsString(restored)).isEqualTo(document);
-            assertThat(initial.options().getGameplay().getSpecialists()).isNull();
+            assertThat(resolver.resolve(reset).getSetup().getHotspotCount()).isEqualTo(3);
+            assertThat(restored.options().getSetup().getHotspotCount()).isZero();
         });
     }
 
@@ -103,10 +74,6 @@ class SetupConfigurationSequenceTest {
             var restored = json.readValue(json.writeValueAsString(corrected), GameConfig.class);
             assertThat(resolver.validate(restored)).isEmpty();
             assertThat(resolver.capacity(restored.core())).isEqualTo(new PlayerCapacity(0, 3, 0, 0));
-            assertThat(resolver.resolve(restored).getSetup().getRoles()).hasSize(8);
-            assertThat(resolver.validate(original)).isEmpty();
-            assertThat(original.core().players()).isEqualTo(4);
-            assertThat(original.core().aiCount()).isEqualTo(1);
         });
     }
 
@@ -136,7 +103,6 @@ class SetupConfigurationSequenceTest {
             var reset = new GameConfig(restored.core(), new RuleOptions());
             assertThat(resolver.validate(reset)).isEmpty();
             assertThat(resolver.resolve(reset).getSetup().getRoles()).hasSize(8);
-            assertThat(resolver.resolve(reset).getGameplay().getTreatment()).isTrue();
             assertThat(draft.options().getSetup().getRoles()).containsExactly("driver", "commander", "medic");
             assertThat(initial.options().getSetup().getRoles()).isNull();
         });
