@@ -99,7 +99,7 @@ class SetupOptionResolverTest {
             assertThat(resolver.resolve(family).getGameplay().getVehicles()).isFalse();
             overrides.getSetup().setHotspotCount(null);
             assertThat(resolver.resolve(family).getSetup().getHotspotCount()).isEqualTo(3);
-            var reset = new GameConfig(changed.version(), changed.core(), new RuleOptions());
+            var reset = new GameConfig(changed.core(), new RuleOptions());
             assertThat(resolver.resolve(reset).getGameplay().getHazards()).isTrue();
             assertThat(changed.options().getGameplay().getHazards()).isFalse();
             assertThat(changed.options().getSetup().getExplosions()).isNull();
@@ -342,7 +342,7 @@ class SetupOptionResolverTest {
                             int players = Math.min(firefighters, 6);
                             var core = new GameSettings("Game", players, 1, players - 1, policy,
                                 firefighters, mode, difficulty, true);
-                            assertThat(resolver.validate(new GameConfig(null, core, null)))
+                            assertThat(resolver.validate(new GameConfig(core, null)))
                                 .as("%s / %s / %s / %s firefighters", mode, difficulty, policy, firefighters)
                                 .isEmpty();
                             assertThat(resolver.capacity(core)).isEqualTo(new PlayerCapacity(
@@ -372,7 +372,7 @@ class SetupOptionResolverTest {
         context.run(app -> {
             var core = new GameSettings("Game", players, humans, ai, AiPolicy.AUTOFILL,
                 firefighters, GameMode.REGULAR, Difficulty.BASIC, true);
-            assertThat(app.getBean(RuleOptionsResolver.class).validate(new GameConfig(null, core, null)))
+            assertThat(app.getBean(RuleOptionsResolver.class).validate(new GameConfig(core, null)))
                 .containsExactly(new DataFieldMessage(code, path));
         });
     }
@@ -383,9 +383,9 @@ class SetupOptionResolverTest {
             context.withPropertyValues("firefighters.setup.max-players=" + maximum).run(app -> {
                 var resolver = app.getBean(RuleOptionsResolver.class);
                 var core = settings(maximum, 1, maximum - 1, AiPolicy.STRICT);
-                assertThat(resolver.validate(new GameConfig(null, core, null))).isEmpty();
+                assertThat(resolver.validate(new GameConfig(core, null))).isEmpty();
                 core = settings(maximum + 1, 1, 0, AiPolicy.STRICT);
-                assertThat(resolver.validate(new GameConfig(null, core, null)))
+                assertThat(resolver.validate(new GameConfig(core, null)))
                     .contains(new DataFieldMessage("outOfRange", "core.players"));
             });
         }
@@ -396,10 +396,10 @@ class SetupOptionResolverTest {
     void validationPreservesExistingHumansForEveryPolicy(AiPolicy policy) {
         context.run(app -> {
             var resolver = app.getBean(RuleOptionsResolver.class);
-            var invalid = new GameConfig(null, settings(4, 3, 2, policy), null);
+            var invalid = new GameConfig(settings(4, 3, 2, policy), null);
             assertThat(resolver.validate(invalid))
                 .containsExactly(new DataFieldMessage("insufficientCapacity", "core.aiCount"));
-            var corrected = new GameConfig(null, settings(4, 3, 1, policy), null);
+            var corrected = new GameConfig(settings(4, 3, 1, policy), null);
             assertThat(resolver.validate(corrected)).isEmpty();
             assertThat(invalid.core().humans()).isEqualTo(3);
         });
@@ -413,7 +413,7 @@ class SetupOptionResolverTest {
             var core = new GameSettings("Game", 4, 1, 0, null, 0, null, null, true);
             var overrides = new RuleOptions();
             overrides.getSetup().setHazardCount(-1);
-            assertThat(resolver.validate(new GameConfig(null, core, overrides))).containsExactly(
+            assertThat(resolver.validate(new GameConfig(core, overrides))).containsExactly(
                 new DataFieldMessage("required", "core.mode"),
                 new DataFieldMessage("required", "core.difficulty"),
                 new DataFieldMessage("required", "core.aiPolicy"),
@@ -582,6 +582,6 @@ class SetupOptionResolverTest {
 
     private static GameConfig config(GameMode mode, Difficulty difficulty, int firefighters, RuleOptions overrides) {
         var settings = new GameSettings("Battle with Fire", 1, 1, 0, AiPolicy.AUTOFILL, firefighters, mode, difficulty, true);
-        return new GameConfig(null, settings, overrides);
+        return new GameConfig(settings, overrides);
     }
 }

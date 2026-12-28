@@ -1,7 +1,7 @@
 # Game setup design
 
 - Scope: configure, validate, save, advertise, retract, and abandon an owned game.
-- Status: configuration, defaults, specialist catalog, resolution, capacity, and validation and persistence implemented; REST and setup UI planned.
+- Status: setup rules, persistence, M4 contracts, and separate game/setup services implemented; REST and setup UI planned.
 - Sources: [principles](PRINCIPLES.md), [requirements](REQ-01-GameSetup.md), [delivery plan](IMPLEMENTATION-PLAN.md), [gameplay defaults](../../GAMEPLAY.md#difficulty-presets).
 
 ## Revised configuration proposal
@@ -9,12 +9,14 @@
 | Type | Function / shape |
 | --- | --- |
 | `GameSettings` record | `name`, `players`, `humans`, `aiCount`, `aiPolicy`, `firefighters`, `mode`, `difficulty`, `randomRoles` |
-| `GameConfig` record (M4 target) | Configuration only: `core: GameSettings`, `options: RuleOptions`; remove current transport `version` |
-| Setup response (M4) | Compose `Game.version` with configuration; JSON remains `{version, core, options}` |
+| `GameConfig` record | Configuration only: `core: GameSettings`, `options: RuleOptions`; reused for resolved defaults |
+| `setup.GameSetup` response | Composes `Game.version` and `GameConfig`; JSON unwrapping preserves `{version, core, options}` |
 | `RuleOptions` | Mutable `setup: SetupOptions` and `gameplay: GameplayOptions` |
 | `SetupOptions` | Nullable `roles: List<String>`; Integer `hazardCount`, `explosions`, `hotspotCount`, `reserveHotSpots` |
 | `GameplayOptions` | Nullable Boolean `specialists`, `switching`, `treatment`, `vehicles`, `transport`, `cannon`, `clearSector`, `hazards`, `hotSpots`, `loseSavedAp`; Integer `ap` |
-| `GameSummary` (planned) | Flat base settings plus `id`, `ownerId`, `phase`, `available` |
+| `GameSummary` | Shared `GameSettings` flattened in JSON, plus `id`, `ownerId`, lowercase `phase`, `available` |
+| Specialist metadata call | ID-sorted `List<Specialist>` independently of defaults; selection stays in `options.setup.roles` |
+| `GameError` | Stable `code`, English `message`, field `issues`; `GameException` adds the transport-independent failure category |
 
 - Selected structure: shared base settings plus exactly two option groups; short names, no legacy aliases or separate effective-options/update wrappers.
 - Records fix references; `GameConfig.options` remains mutable. Copy options to isolate drafts/snapshots; replace records when editing settings.
@@ -23,6 +25,15 @@
 - Reuse `RuleOptions` for overrides, defaults, and effective values. `mergeFrom` overlays non-null leaves; copy constructors isolate mutable groups/lists.
 - Planned creation: empty request body uses defaults; an optional `GameSettings` body supplies initial base settings. Human occupancy stays server-managed; rule overrides start empty.
 - Planned HTTP: plain JSON, flat summary, owner-only full setup. Reject writes to server-managed/computed properties; obtain `humans` from server state. Optional computed `effective` is read-only and not persisted.
+
+## Game and setup services
+
+- `game.GameService` / `game.impl.DefaultGameService`: transactional creation, current-game lookup, and authorized overviews.
+- `setup.GameSetupService` / `setup.impl.DefaultGameSetupService`: initial configuration, owner-only setup reads, defaults, and specialist metadata. `GameSetup` belongs to setup.
+- Creation delegates to the public setup service; setup reads reuse the existing game DAO. No cross-feature implementation dependencies or duplicate aggregates.
+- Controllers supply trusted confirmed identity; each service enforces its own access rules. Setup preparation initializes one human and empty overrides.
+- Reads use stored projections/overrides and never save. Defaults return `GameConfig` resolved for initial base settings; specialist definitions use a separate call. Neither writes.
+- Existing-owner precheck is implemented; concurrent ownership conflict translation remains M4 step 3. Configuration-version separation is complete; remaining read cases and REST adapters stay in steps 4–6.
 
 ## Resolution and defaults
 

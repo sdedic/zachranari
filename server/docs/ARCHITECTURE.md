@@ -21,7 +21,7 @@ Spring Data JDBC and DAOs are used to fetch data from DB. Use additive Flyway mi
 - `game.dao.Game` stores versioned configuration bytes plus embedded base-setting projections, effective specialist enablement, and human availability. `GameRepository` supports active-owner lookup and phase/availability discovery.
 - V7 adds `games`: checked unique active ownership, capacity/availability invariants, account-delete cascade, and `(phase, available)` index; configuration is H2 BLOB / PostgreSQL BYTEA.
 - `game.spring.GamePersistenceCallback` validates and rebuilds projections before each transactional repository save; owner and creation time remain fixed. `GamePersistenceConfiguration` registers dialect-aware binary conversions through `game.impl.GameConfigStorage`.
-- JSON storage schema and optimistic row version are separate. Do not persist resolved defaults, HTTP version, or computed current AI. Workflow authorization and phase transitions remain for later milestones.
+- JSON storage schema and optimistic row version are separate. Do not persist resolved defaults, HTTP version, or computed current AI. `game.GameService` / `game.impl.DefaultGameService` own creation, current-game lookup, and authorized summaries. `setup.GameSetupService` / `setup.impl.DefaultGameSetupService` own initial configuration preparation, owner-only setup reads, defaults, and specialist metadata. Game creation uses the public setup contract; setup reads reuse the game DAO. Transport authentication and phase transitions remain for later milestones.
 
 ## REST rules
 Stateful objects in the game must be represented as resources. Examples:
@@ -32,6 +32,16 @@ Stateful objects in the game must be represented as resources. Examples:
 
 Nested Enumerations must be `@Schema` annotated to appear as OpenAPI enumerated type.
 
+# Keep features separate:
+Keep different features in separate services
+- Account management
+- Game listing, overview, management
+- Game setup
+- Game player assignment
+- Gameplay (will be detailed later)
+- In-game chat
+- Out-of-gameplay notifications (i.e. player left game)
+
 ## REST layout
 - `/auth`: authentication-related resources
 - `/auth/login`, `/api/auth/logout`, `/api/auth/signup` main auth actions
@@ -39,6 +49,7 @@ Nested Enumerations must be `@Schema` annotated to appear as OpenAPI enumerated 
 - `/users/{user}`: user profile; user profile actions. Collection of users.
 - `/games`: game creation and visible summaries, including `?phase=advertised`
 - `/games/options/defaults?mode={mode}&level={level}`: mode required; omitted level uses the mode's configured default difficulty; returns defaults for the selected combination
+- `/games/options/specialists`: specialist definitions, separate from configuration defaults and selected role IDs
 - `/games/current`: redirect to the active owned game; never creates a game
 - `/games/{id}`: mandatory settings and slot summary; DELETE abandons the game
 - `/games/{id}/setup`: owner-only full configuration; versioned PUT replaces settings

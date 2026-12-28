@@ -39,7 +39,7 @@ class SetupConfigurationSequenceTest {
             var overrides = new RuleOptions();
             overrides.getSetup().setRoles(List.of()).setHotspotCount(0);
             overrides.getGameplay().setSpecialists(false).setTreatment(false).setHazards(false);
-            var edited = new GameConfig(7L, new GameSettings("Edited game", 4, 2, 1, policy,
+            var edited = new GameConfig(new GameSettings("Edited game", 4, 2, 1, policy,
                 5, GameMode.REGULAR, Difficulty.HERO, false), overrides);
             assertThat(resolver.validate(edited)).isEmpty();
             var effective = resolver.resolve(edited);
@@ -51,7 +51,7 @@ class SetupConfigurationSequenceTest {
 
             var document = json.writeValueAsString(edited);
             var restored = json.readValue(document, GameConfig.class);
-            assertThat(restored.version()).isEqualTo(7L);
+
             assertThat(restored.core()).isEqualTo(edited.core());
             assertThat(resolver.validate(restored)).isEmpty();
             assertThat(json.writeValueAsString(resolver.resolve(restored)))
@@ -61,7 +61,7 @@ class SetupConfigurationSequenceTest {
             assertThat(restored.options().getGameplay().getAp()).isNull();
             assertThat(json.writeValueAsString(restored)).isEqualTo(document);
 
-            var changed = new GameConfig(restored.version(), new GameSettings("Edited game", 4, 2, 1,
+            var changed = new GameConfig(new GameSettings("Edited game", 4, 2, 1,
                 policy, 5, GameMode.FAMILY, Difficulty.ADVANCED, false), new RuleOptions(restored.options()));
             assertThat(resolver.validate(changed)).isEmpty();
             var changedEffective = resolver.resolve(changed);
@@ -71,7 +71,7 @@ class SetupConfigurationSequenceTest {
             assertThat(changedEffective.getSetup().getRoles()).isEmpty();
             assertThat(changedEffective.getGameplay().getHazards()).isFalse();
 
-            var reset = new GameConfig(changed.version(), changed.core(), new RuleOptions());
+            var reset = new GameConfig(changed.core(), new RuleOptions());
             assertThat(resolver.validate(reset)).isEmpty();
             var resetEffective = resolver.resolve(reset);
             assertThat(resetEffective.getSetup().getHotspotCount()).isEqualTo(3);
@@ -89,16 +89,16 @@ class SetupConfigurationSequenceTest {
     void capacityEditsRejectHumanDisplacementThenAcceptCorrectedFullGame(AiPolicy policy) {
         context.run(app -> {
             var resolver = app.getBean(RuleOptionsResolver.class);
-            var original = new GameConfig(null, new GameSettings("Game", 4, 3, 1, policy,
+            var original = new GameConfig(new GameSettings("Game", 4, 3, 1, policy,
                 5, GameMode.REGULAR, Difficulty.BASIC, true), null);
             assertThat(resolver.validate(original)).isEmpty();
 
-            var smaller = new GameConfig(null, new GameSettings("Game", 3, 3, 1, policy,
+            var smaller = new GameConfig(new GameSettings("Game", 3, 3, 1, policy,
                 5, GameMode.REGULAR, Difficulty.BASIC, true), new RuleOptions(original.options()));
             assertThat(resolver.validate(smaller))
                 .containsExactly(new DataFieldMessage("insufficientCapacity", "core.aiCount"));
 
-            var corrected = new GameConfig(null, new GameSettings("Game", 3, 3, 0, policy,
+            var corrected = new GameConfig(new GameSettings("Game", 3, 3, 0, policy,
                 5, GameMode.REGULAR, Difficulty.BASIC, true), smaller.options());
             var restored = json.readValue(json.writeValueAsString(corrected), GameConfig.class);
             assertThat(resolver.validate(restored)).isEmpty();
@@ -114,9 +114,9 @@ class SetupConfigurationSequenceTest {
     void specialistSelectionCanBeRepairedThenResetWithoutChangingTheOriginalDraft() {
         context.run(app -> {
             var resolver = app.getBean(RuleOptionsResolver.class);
-            var initial = new GameConfig(null, new GameSettings("Game", 1, 1, 0, AiPolicy.AUTOFILL,
+            var initial = new GameConfig(new GameSettings("Game", 1, 1, 0, AiPolicy.AUTOFILL,
                 3, GameMode.REGULAR, Difficulty.BASIC, true), null);
-            var draft = new GameConfig(initial.version(), initial.core(), new RuleOptions(initial.options()));
+            var draft = new GameConfig(initial.core(), new RuleOptions(initial.options()));
             draft.options().getSetup().setRoles(List.of("driver", "commander"));
             assertThat(resolver.validate(draft)).containsExactly(
                 new DataFieldMessage("insufficientSpecialists", "options.setup.roles"),
@@ -133,7 +133,7 @@ class SetupConfigurationSequenceTest {
             assertThat(resolver.validate(restored)).isEmpty();
             assertThat(resolver.resolve(restored).getSetup().getRoles()).isEmpty();
 
-            var reset = new GameConfig(restored.version(), restored.core(), new RuleOptions());
+            var reset = new GameConfig(restored.core(), new RuleOptions());
             assertThat(resolver.validate(reset)).isEmpty();
             assertThat(resolver.resolve(reset).getSetup().getRoles()).hasSize(8);
             assertThat(resolver.resolve(reset).getGameplay().getTreatment()).isTrue();

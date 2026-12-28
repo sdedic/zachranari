@@ -5,6 +5,10 @@ REST API structures and runtime data structures must use DAOs instead of custom 
 
 Minimize dependencies between features. Use only public feature APIs from the base package, DAO structures are permitted. Do not use controllers or service implementations directly: extract the public contract, and verify with developer.
 
+Reuse data structures. Assess an existing structure's fit even though some data not applicable for the new task may be filled with defaults. Assess possible inheritance or refactor to reuse data types. Report changes needed in existing structures for review.  
+
+# Documentation
+
 All public API and data structures must be documented (javadoc); be concise: The overview mentions purpose, links to service or endpoint that uses the type. Methods must specify error conditions and document exceptions thrown, execpt of generic DB, security, ... exceptions thrown by infrastructure. 
 First javadoc sentence must contain concise functional summary.
 

@@ -44,7 +44,7 @@ class GamePersistenceIntegrationTest {
             .setHazards(false).setHotSpots(true).setLoseSavedAp(false).setAp(0);
         var core = new GameSettings("Záchranáři 🚒", 3, 1, 1, AiPolicy.STRICT,
             3, GameMode.REGULAR, Difficulty.HERO, false);
-        var saved = games.save(Game.setup(owner(), new GameConfig(99L, core, options)));
+        var saved = games.save(Game.setup(owner(), new GameConfig(core, options)));
         var loaded = games.findById(saved.id()).orElseThrow();
 
         assertThat(loaded).usingRecursiveComparison().isEqualTo(saved);
@@ -54,7 +54,6 @@ class GamePersistenceIntegrationTest {
         assertThat(loaded.specialists()).isTrue();
         assertThat(loaded.available()).isEqualTo(1);
         assertThat(loaded.activeOwnerId()).isEqualTo(saved.ownerId());
-        assertThat(loaded.config().version()).isNull();
         assertThat(loaded.version()).isZero();
         assertThat(loaded.createdAt()).isNotNull();
         var document = json.readTree(jdbc.queryForObject("SELECT config FROM games WHERE id = ?", byte[].class, saved.id()));
@@ -67,7 +66,7 @@ class GamePersistenceIntegrationTest {
         replacement.getGameplay().setTreatment(false).setSpecialists(false);
         var changedCore = new GameSettings("Family draft", 4, 2, 1, AiPolicy.REPLACE,
             5, GameMode.FAMILY, Difficulty.FAMILY, true);
-        var updated = games.save(loaded.withConfiguration(new GameConfig(null, changedCore, replacement))
+        var updated = games.save(loaded.withConfiguration(new GameConfig(changedCore, replacement))
             .withPhase(GamePhase.ADVERTISED));
         var reloaded = games.findById(updated.id()).orElseThrow();
         assertThat(reloaded).usingRecursiveComparison().isEqualTo(updated);

@@ -40,7 +40,7 @@ public class GamePersistenceCallback implements BeforeConvertCallback<Game> {
                 createdAt = owner.createdAt();
             }
         }
-        var config = new GameConfig(null, game.config().core(), new RuleOptions(game.config().options()));
+        var config = new GameConfig(game.config().core(), new RuleOptions(game.config().options()));
         var effective = rules.resolve(config);
         return new Game(game.id(), game.ownerId(), game.phase(), createdAt, now, game.version(),
             game.phase().active() ? game.ownerId() : null, config.core(),

@@ -33,10 +33,10 @@
 
 ## 4. Create and retrieve API
 
-- Status: planned; [M4 steps and agreed contracts](PLAN-M4-STEPS.md). Q1–Q4 settled.
+- Status: steps 1–2 implemented; [M4 steps and agreed contracts](PLAN-M4-STEPS.md). Steps 3–6 remain; Q1–Q4 settled.
 
 - Implement setup options, creation, current-game redirect, summary, and full setup.
-- Add public facade, REST controllers/advice, security, and OpenAPI contracts.
+- Add separate public game-management and setup services, REST controllers/advice, security, and OpenAPI contracts.
 - Test `201` creation, `303` Location without redirect following, absent-current `404`, and side-effect-free reads.
 - Test representation shapes, ownership, authentication, CSRF, unknown games, and concurrent creation.
 - Cover service operations, HTTP success/errors, and create/retrieve sequences.

@@ -113,6 +113,7 @@
 - Require confirmed authentication; mutations require ownership and CSRF.
 - Restrict full setup to its owner; expose advertised summaries to confirmed users.
 - `GET /games/options/defaults?mode={mode}&level={level}`: `mode` required; `level` optional, defaulting to that mode's configured difficulty. Return defaults for the selected combination; missing/invalid mode or invalid level returns `400`.
+- `GET /games/options/specialists`: separate specialist metadata call, returning the read-only ID-sorted definitions; defaults return `GameConfig` and retain selection IDs only in `options.setup.roles`.
 - `POST /games`: empty body uses defaults; optional `GameSettings` body supplies initial base settings. Server initializes human occupancy to one and rule overrides to empty. Create in setup; `201`; summary body; `Location: /games/{id}`.
 - `GET /games/current`: `303` to active owned game; `404` if absent; no creation.
 - `GET /games`: visible summaries; support `?phase=advertised`; exclude others' private setups.
